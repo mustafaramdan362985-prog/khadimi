@@ -237,6 +237,21 @@ input.addEventListener('input', () => {
 document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
   input.value = b.dataset.q; send();
 }));
+$('#btn-daily').addEventListener('click', () => {
+  const d = new Date();
+  const days = ['الأحد','الاتنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const dateStr = days[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  input.value = 'اعملي ملخص يومي لـ' + dateStr + ' بالشكل ده:\n'
+    + '1) أهم 3 مهام النهاردة (مرتبة بالأولوية)\n'
+    + '2) مواعيد أو حاجات مستعجلة\n'
+    + '3) حاجة واحدة أركز عليها ومفيش غيرها\n'
+    + '4) متابعة من كلامي السابق لو فيه حاجة واقفة\n'
+    + 'استخدم اللي تعرفه عني من الذاكرة، ولو مفيش معلومات كفاية اسألني سؤالين بس.';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.focus();
+  setStatus('قالب ملخص اليوم جاهز — عدّله لو عايز وابعت');
+});
 $('#btn-new').addEventListener('click', () => {
   history = []; saveHistory(); renderAll();
   input.value = ''; setStatus('محادثة جديدة');
