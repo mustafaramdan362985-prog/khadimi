@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=1797293000">
+<link rel="stylesheet" href="style.css?v=1797295200">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
 <script>
 /* قبل أي حاجة: امسح أي Service Worker قديم متسجّل من مسار تاني */
@@ -41,9 +41,7 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
   <div class="actions">
-    <button id="btn-daily" class="ghost" title="ملخص اليوم">📅</button>
-    <button id="btn-memory" class="ghost" title="الذاكرة">🧠</button>
-    <button id="btn-new" class="ghost" title="محادثة جديدة">＋</button>
+    <button id="btn-menu" class="ghost" title="القائمة">☰</button>
   </div>
 </header>
 
@@ -63,17 +61,30 @@ if ('serviceWorker' in navigator) {
   <div id="typing" class="typing hidden"><span></span><span></span><span></span> <em id="typing-text">بيفكر…</em></div>
   <form id="form">
     <button type="button" id="mic" title="سجّل صوت">🎙</button>
-    <button type="button" id="attach" title="ارفع صورة/PDF/صوت/فيديو">📎</button>
-    <button type="button" id="rag" title="ابحث في ملفات مشاريعي">📚</button>
-    <button type="button" id="deep" title="بحث عميق موثق">🔬</button>
-    <button type="button" id="compare" title="قارن رد موديلين">⚖️</button>
-    <button type="button" id="camera" title="صوّر وابعت">📷</button>
+    <textarea id="input" rows="1" placeholder="اكتب رسالتك…" autocomplete="off"></textarea>
+    <button type="button" id="attach" title="ارفع صورة/ملف">📎</button>
+    <button id="send" type="submit" title="ابعت">➤</button>
     <input type="file" id="file" accept="image/*,application/pdf,audio/*,video/*,.pdf" hidden>
     <input type="file" id="cameraFile" accept="image/*" capture="environment" hidden>
-    <textarea id="input" rows="1" placeholder="اكتب رسالتك…" autocomplete="off"></textarea>
-    <button id="send" type="submit" title="ابعت">➤</button>
   </form>
   <p class="hint">Enter يبعت • Shift+Enter سطر جديد</p>
+</div>
+
+<div id="menu" class="sheet hidden">
+  <div class="sheet-card menu-card">
+    <h3>القائمة</h3>
+    <button id="btn-daily" class="menu-item">📅 ملخص اليوم</button>
+    <button id="camera" class="menu-item">📷 صوّر وابعت</button>
+    <button id="compare" class="menu-item">⚖️ قارن موديلين</button>
+    <button id="deep" class="menu-item">🔬 بحث عميق موثق</button>
+    <button id="rag" class="menu-item">📚 ابحث في ملفات مشاريعي</button>
+    <label class="menu-item toggle"><input type="checkbox" id="menu-easy"> الوضع السهل (خط وأزرار أكبر)</label>
+    <label class="menu-item toggle"><input type="checkbox" id="menu-tts"> اسمع الردود تلقائيًا</label>
+    <hr style="border:0;border-top:1px solid #242b39;margin:6px 0">
+    <button id="btn-memory" class="menu-item">🧠 الإعدادات والذاكرة</button>
+    <button id="btn-new" class="menu-item">＋ محادثة جديدة</button>
+    <button id="menu-close" class="ghost" style="margin-top:6px">إغلاق</button>
+  </div>
 </div>
 
 <div id="sheet" class="sheet hidden">
@@ -182,6 +193,6 @@ if ('serviceWorker' in navigator) {
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" defer></script>
-<script src="app.js?v=1797294200"></script>
+<script src="app.js?v=1797295200"></script>
 </body>
 </html>
