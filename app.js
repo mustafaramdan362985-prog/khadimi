@@ -1355,12 +1355,13 @@ function renderMsg(m) {
       b.textContent = providerName(m.provider) + (m.model ? ' · ' + shortModel(m.model) : '');
       meta.appendChild(b);
     }
-    if (m.tried && m.tried.length) {
+    const realFails = (m.tried || []).filter((t) => String(t).indexOf('مفيش مفتاح') === -1);
+    if (realFails.length) {
       const f = document.createElement('span');
       f.className = 'badge failover';
-      const names = [...new Set(m.tried.map((t) => String(t).split(/[\/:]/)[0].trim()))].slice(0, 3);
+      const names = [...new Set(realFails.map((t) => String(t).split(/[\/:]/)[0].trim()))].slice(0, 3);
       f.textContent = 'بدّل لوحده بعد: ' + names.join('، ');
-      f.title = m.tried.join('\n');
+      f.title = realFails.join('\n');
       meta.appendChild(f);
     }
     const cp = document.createElement('button');
