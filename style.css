@@ -275,3 +275,5 @@ body.easy .steps{font-size:15px}
 body.easy .hint{font-size:12.5px}
 body.easy .approval button{padding:13px 20px;font-size:15px}
 body.easy .code-row input,body.easy .code-row select,body.easy .code-row button{font-size:15px;padding:12px}
+
+#deep.on,#compare.on{background:linear-gradient(135deg,#7c5cff,#4f8cff);color:#fff;border-color:transparent}
