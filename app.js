@@ -152,7 +152,10 @@ function systemPrompt(linkContext) {
     : mode === 'detail' ? '\n# الأسلوب\nردود مفصّلة ومنظمة بعناوين وأمثلة.'
     : mode === 'study' ? '\n# الأسلوب\nوضع دراسة: اشرح خطوة بخطوة، حط أسئلة مراجعة في الآخر، ونظم المعلومات في نقاط واضحة.'
     : '';
-  return `${identity}${langLine}${modeLine}${personaLine}
+  const deepLine = localStorage.getItem('khadimy_deep') === '1'
+    ? '\n\n# بحث عميق موثق (إلزامي في الرد ده)\n- اعمل SEARCH مرتين على الأقل بصياغات مختلفة، واقرا 2-3 صفحات بـREAD قبل ما تجاوب.\n- كل معلومة مهمة لازم جنبها مصدرها كلينك.\n- لو المصادر متضاربة قول كده بوضوح واذكر مين قال إيه.\n- في الآخر حط قسم "المصادر" فيه اللينكات اللي استخدمتها فعلاً. متخترعش لينك.'
+    : '';
+  return `${identity}${langLine}${modeLine}${personaLine}${deepLine}
 
 # طريقة الشغل (إلزامية)
 0. قاعدة أساسية: أي طلب فيه بحث/معلومات حديثة/حساب/كود/قراءة صفحة/صورة، **لازم** تستخدم أداة الأول. ممنوع تجاوب من دماغك في الحالات دي. الأدوات بتشتغل في جولة وبعدين بتبعتلك النتيجة وتكتب الإجابة النهائية.
@@ -715,6 +718,18 @@ async function compareRun() {
   saveHistory(); renderAll();
 }
 
+const deepBtn = $('#deep');
+function applyDeep(on) {
+  localStorage.setItem('khadimy_deep', on ? '1' : '0');
+  if (deepBtn) deepBtn.classList.toggle('on', !!on);
+  setStatus(on ? 'بحث عميق شغال — كل رد هيجيب مصادره' : 'بحث عميق مقفول');
+}
+if (deepBtn) {
+  const savedDeep = localStorage.getItem('khadimy_deep') === '1';
+  deepBtn.classList.toggle('on', savedDeep);
+  deepBtn.addEventListener('click', () => applyDeep(localStorage.getItem('khadimy_deep') !== '1'));
+}
+
 const compareBtn = $('#compare');
 if (compareBtn) compareBtn.addEventListener('click', () => {
   if (!input.value.trim()) { setStatus('اكتب السؤال الأول وبعدين اضغط ⚖️'); input.focus(); return; }
@@ -755,7 +770,8 @@ async function send() {
     let out = await callChat(messages, linkContext);
     let step = 0;
 
-    while (step < MAX_STEPS) {
+    const stepLimit = localStorage.getItem('khadimy_deep') === '1' ? MAX_STEPS + 3 : MAX_STEPS;
+    while (step < stepLimit) {
       const acts = parseActions(out.reply);
       if (!acts.length) break;
       const commentary = stripActions(out.reply);
