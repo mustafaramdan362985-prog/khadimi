@@ -44,6 +44,17 @@ function authHeaders() {
 }
 
 
+/* ترحيل: أي رسالة قديمة محفوظة باسم المنتج القديم تتحول للاسم الحالي */
+(function migrateOldName() {
+  try {
+    const raw = localStorage.getItem('pharos_hist_v1');
+    if (!raw) return;
+    if (!/Pharos|Tizian/.test(raw)) return;
+    const fixed = raw.replace(/Pharos/g, 'خادمي').replace(/Tizian/g, 'خادمي');
+    localStorage.setItem('pharos_hist_v1', fixed);
+  } catch (e) {}
+})();
+
 init();
 
 async function init() {
