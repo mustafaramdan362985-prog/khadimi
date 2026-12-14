@@ -1230,6 +1230,41 @@ function renderMsg(m) {
   }
   col.appendChild(meta);
 
+  if (m.role === 'assistant') {
+    const urls = [...new Set((m.content.match(/https?:\/\/[^\s)\]»"'<>]+/g) || []))]
+      .filter((u) => !/pharos-app|api\.instinct/i.test(u))
+      .slice(0, 6);
+    if (urls.length) {
+      const box = document.createElement('div');
+      box.className = 'sources';
+      const t = document.createElement('div');
+      t.className = 'sources-title';
+      t.textContent = 'المصادر (' + urls.length + ')';
+      box.appendChild(t);
+      urls.forEach((u) => {
+        let host = u;
+        try { host = new URL(u).hostname.replace(/^www\./, ''); } catch (e) {}
+        const card = document.createElement('a');
+        card.className = 'source-card';
+        card.href = u;
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+        const h = document.createElement('span');
+        h.className = 'source-host';
+        h.textContent = host;
+        const p = document.createElement('span');
+        p.className = 'source-url';
+        p.textContent = u.replace(/^https?:\/\//, '').slice(0, 70);
+        const go = document.createElement('span');
+        go.className = 'source-go';
+        go.textContent = 'افتح ↗';
+        card.appendChild(h); card.appendChild(p); card.appendChild(go);
+        box.appendChild(card);
+      });
+      col.appendChild(box);
+    }
+  }
+
   const htmlBlock = extractHtml(m.content);
   if (m.role === 'assistant' && htmlBlock) col.appendChild(publishRow(htmlBlock, m.content));
 
