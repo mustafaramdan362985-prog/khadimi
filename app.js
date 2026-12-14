@@ -371,6 +371,13 @@ if (setLangEl) {
   setModeEl.addEventListener('change', savePrefs);
 }
 
+const setTts = $('#set-tts');
+function applyTts(on) { localStorage.setItem('khadimy_tts', on ? '1' : '0'); }
+if (setTts) {
+  setTts.checked = localStorage.getItem('khadimy_tts') === '1';
+  setTts.addEventListener('change', () => applyTts(setTts.checked));
+}
+
 const setPersona = $('#set-persona');
 const setEasy = $('#set-easy');
 function applyEasy(on) {
@@ -786,6 +793,46 @@ if (ragBtn) {
   ragBtn.addEventListener('click', () => applyRag(localStorage.getItem('khadimy_rag') !== '1'));
 }
 
+
+/* ---------- النطق (TTS) ---------- */
+let ttsVoice = null;
+function pickArabicVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const vs = window.speechSynthesis.getVoices() || [];
+  return vs.find((v) => /^ar/i.test(v.lang)) || vs.find((v) => /ar/i.test(v.name)) || null;
+}
+if ('speechSynthesis' in window) {
+  const refresh = () => { ttsVoice = pickArabicVoice(); };
+  refresh();
+  window.speechSynthesis.onvoiceschanged = refresh;
+}
+
+function speakText(text, btn) {
+  if (!('speechSynthesis' in window)) { setStatus('جهازك مش بيدعم النطق'); return; }
+  const synth = window.speechSynthesis;
+  if (synth.speaking) {
+    synth.cancel();
+    if (btn && btn.dataset.speaking === '1') {
+      btn.dataset.speaking = '0';
+      btn.textContent = '🔊 اسمع';
+      return;
+    }
+  }
+  const clean = String(text || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/[#*_>`]/g, '')
+    .slice(0, 4000);
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'ar-EG';
+  const v = ttsVoice || pickArabicVoice();
+  if (v) u.voice = v;
+  u.rate = 1;
+  u.onend = () => { if (btn) { btn.dataset.speaking = '0'; btn.textContent = '🔊 اسمع'; } };
+  if (btn) { btn.dataset.speaking = '1'; btn.textContent = '⏹ إيقاف'; }
+  synth.speak(u);
+}
+
 async function send() {
   const text = input.value.trim();
   if ((!text && !pendingFile) || busy) return;
@@ -898,6 +945,10 @@ async function send() {
     busy = false; sendBtn.disabled = false;
     try { saveHistory(); renderAll(); } catch (_) {}
     setStatus('جاهز');
+    if (localStorage.getItem('khadimy_tts') === '1') {
+      const last = history.filter((m) => m.role === 'assistant' && !m.error).slice(-1)[0];
+      if (last) speakText(last.content, null);
+    }
   }
 }
 
@@ -1224,6 +1275,13 @@ function renderMsg(m) {
         setStatus('اتختار الرد ده');
       };
       meta.appendChild(pick);
+    }
+
+    if (m.role === 'assistant' && 'speechSynthesis' in window) {
+      const sp = document.createElement('button');
+      sp.textContent = '🔊 اسمع';
+      sp.onclick = () => speakText(m.content, sp);
+      meta.appendChild(sp);
     }
 
     const rv = document.createElement('button');
