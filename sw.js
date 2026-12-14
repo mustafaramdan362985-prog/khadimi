@@ -3,7 +3,7 @@
    - لو الملف ده اتسجّل من مسار قديم (مش /khadimi/sw.js) بيمسح نفسه فوراً.
    - أي كاش قديم بيتمسح عند التحديث. */
 
-const VERSION = 'khadimi-v1';
+const VERSION = 'khadimi-v2';
 const EXPECTED_PATH = '/khadimi/sw.js';
 const IS_CURRENT_PATH = self.location.pathname === EXPECTED_PATH;
 
