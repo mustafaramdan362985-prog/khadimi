@@ -1013,7 +1013,7 @@ async function send() {
   busy = true; sendBtn.disabled = true;
   input.value = ''; input.style.height = 'auto'; form.classList.remove('has-text');
   const userText = text || (pendingFile && /^image\//.test(pendingFile.type || '') ? '📷 صورة' : '📎 ' + (pendingFile ? pendingFile.name : 'ملف'));
-  history.push({ role: 'user', content: userText });
+  history.push({ role: 'user', content: userText, ts: Date.now() });
   extra = 0; renderAll(); saveHistory();
   showTyping('بيفكر…');
 
@@ -1023,7 +1023,7 @@ async function send() {
       const f = pendingFile;
       clearPending();
       const out = await analyzeFile(f, text || 'لخّص الملف واستخرج أهم المعلومات');
-      history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route, sources: out.sources || [],
+      history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route, sources: out.sources || [], ts: Date.now(),
         steps: [{ label: 'ملف: ' + f.name, detail: f.type || '' }] });
       hideTyping(); busy = false; sendBtn.disabled = false;
       saveHistory(); renderAll();
@@ -1353,7 +1353,7 @@ async function finishRecording() {
   showTyping('بسمع التسجيل…');
   try {
     const out = await analyzeFile(file, 'فرّغ التسجيل الصوتي ده بالعربي المصري، وبعدين رد على اللي اتقال باختصار ومفيد. لو مفيش كلام واضح قول كده.');
-    history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route, sources: out.sources || [],
+    history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route, sources: out.sources || [], ts: Date.now(),
       steps: [{ label: 'تفريغ صوتي', detail: ext + ' · ' + kb + ' كيلو' }] });
   } catch (e) {
     history.push({ role: 'assistant', content: '⚠️ ' + (e.message || 'مش قادر أسمع التسجيل'), error: true });
@@ -1470,6 +1470,16 @@ function renderMsg(m) {
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
   bubble.innerHTML = md(m.content);
+  const tm = document.createElement('span');
+  tm.className = 'msg-time';
+  const when = m.ts ? new Date(m.ts) : new Date();
+  try { tm.textContent = when.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { tm.textContent = ''; }
+  bubble.appendChild(tm);
+  bubble.addEventListener('click', (ev) => {
+    if (ev.target.closest('a, button, pre, code')) return;
+    const mt = col.querySelector('.meta');
+    if (mt) mt.classList.toggle('show');
+  });
   col.appendChild(bubble);
 
   const postBlocks = [...String(m.content).matchAll(/```post\s*([\s\S]*?)```/gi)].map(x => x[1].trim());
