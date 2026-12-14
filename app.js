@@ -29,6 +29,8 @@ const typingText = $('#typing-text');
 const statusEl = $('#status');
 
 let history = [];
+const PAGE = 12;
+let extra = 0;
 let jobsText = '';
 let busy = false;
 let code = localStorage.getItem('pharos_code') || '';
@@ -1231,9 +1233,6 @@ $('#mic').addEventListener('click', () => {
 });
 
 /* ---------- الرسم ---------- */
-const PAGE = 12;
-let extra = 0;
-
 function startIdx() {
   return Math.max(0, history.length - PAGE - extra);
 }
