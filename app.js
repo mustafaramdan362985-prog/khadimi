@@ -754,6 +754,29 @@ async function openModels() {
     const firstReady = provs.find((p) => p.ready);
     if (firstReady) { selProv = firstReady.id; selModel = firstReady.strong || (firstReady.models || [])[0] || ''; saveSel(); }
   }
+  // خيار تلقائي: يختار حسب نوع المهمة
+  const autoBlock = document.createElement('div');
+  autoBlock.className = 'model-block';
+  const autoBtn = document.createElement('button');
+  autoBtn.className = 'model-row ready' + (!selProv ? ' sel' : '');
+  const anm = document.createElement('span');
+  anm.className = 'mname';
+  anm.textContent = 'تلقائي';
+  const asm = document.createElement('small');
+  asm.textContent = 'يختار حسب المهمة: سؤال قصير ← أسرع، كود ← موديل كود، تحليل طويل ← أقوى موديل';
+  anm.appendChild(asm);
+  const atg = document.createElement('span');
+  atg.className = 'tag ready'; atg.textContent = 'موصى بيه';
+  autoBtn.appendChild(anm); autoBtn.appendChild(atg);
+  autoBtn.onclick = () => {
+    selProv = ''; selModel = '';
+    try { localStorage.removeItem('khadimy_sel_prov'); localStorage.removeItem('khadimy_sel_model'); } catch (e) {}
+    $('#model-sheet').classList.add('hidden');
+    setStatus('الوضع التلقائي: خادمي بيختار الموديل حسب المهمة');
+  };
+  autoBlock.appendChild(autoBtn);
+  list.appendChild(autoBlock);
+
   provs.forEach((p) => {
     const block = document.createElement('div');
     block.className = 'model-block';
@@ -763,9 +786,7 @@ async function openModels() {
     block.appendChild(head);
     if (p.ready) {
       const rows = [];
-      if (p.strong) rows.push({ m: p.strong, tag: 'الأقوى' });
-      if (p.fast && p.fast !== p.strong) rows.push({ m: p.fast, tag: 'الأسرع' });
-      (p.models || []).forEach((m) => { if (!rows.some((x) => x.m === m)) rows.push({ m: m, tag: '' }); });
+      if (p.strong) rows.push({ m: p.strong, tag: 'الأقوى عند المزود ده' });
       rows.forEach((row) => {
         const btn = document.createElement('button');
         btn.className = 'model-row ready' + (selProv === p.id && selModel === row.m ? ' sel' : '');
@@ -1001,7 +1022,7 @@ async function send() {
       const f = pendingFile;
       clearPending();
       const out = await analyzeFile(f, text || 'لخّص الملف واستخرج أهم المعلومات');
-      history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model,
+      history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route,
         steps: [{ label: 'ملف: ' + f.name, detail: f.type || '' }] });
       hideTyping(); busy = false; sendBtn.disabled = false;
       saveHistory(); renderAll();
@@ -1331,7 +1352,7 @@ async function finishRecording() {
   showTyping('بسمع التسجيل…');
   try {
     const out = await analyzeFile(file, 'فرّغ التسجيل الصوتي ده بالعربي المصري، وبعدين رد على اللي اتقال باختصار ومفيد. لو مفيش كلام واضح قول كده.');
-    history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model,
+    history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route,
       steps: [{ label: 'تفريغ صوتي', detail: ext + ' · ' + kb + ' كيلو' }] });
   } catch (e) {
     history.push({ role: 'assistant', content: '⚠️ ' + (e.message || 'مش قادر أسمع التسجيل'), error: true });
@@ -1467,7 +1488,7 @@ function renderMsg(m) {
     if (m.provider) {
       const b = document.createElement('span');
       b.className = 'badge';
-      b.textContent = providerName(m.provider) + (m.model ? ' · ' + shortModel(m.model) : '');
+      b.textContent = providerName(m.provider) + (m.model ? ' · ' + shortModel(m.model) : '') + (m.route ? ' · ' + m.route : '');
       meta.appendChild(b);
     }
     const realFails = (m.tried || []).filter((t) => String(t).indexOf('مفيش مفتاح') === -1);
