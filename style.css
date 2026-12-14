@@ -301,3 +301,5 @@ body.easy .source-card{font-size:14px;padding:12px}
 .menu-item.toggle{justify-content:flex-start}
 .menu-item.toggle input{width:18px;height:18px;accent-color:#7c5cff}
 .menu-item.on{border-color:#4f8cff;box-shadow:0 0 0 2px rgba(79,140,255,.15)}
+
+.menu-item.on::after{content:'✓ مفعّل';margin-inline-start:auto;font-size:11px;color:#9fc0ff}
