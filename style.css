@@ -290,3 +290,14 @@ body.easy .code-row input,body.easy .code-row select,body.easy .code-row button{
 body.easy .source-card{font-size:14px;padding:12px}
 
 .badge.failover{background:#2a2233;color:#d9b8ff;border-color:#4a3560}
+
+/* ---------- قائمة زي واتس ---------- */
+.menu-card{max-width:420px;gap:8px}
+.menu-item{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:right;font-family:inherit;font-size:14px;
+  background:#131924;border:1px solid #242b39;border-radius:12px;padding:13px 14px;color:#dfe7f5;cursor:pointer;
+}
+.menu-item:active{background:#1a2230}
+.menu-item.toggle{justify-content:flex-start}
+.menu-item.toggle input{width:18px;height:18px;accent-color:#7c5cff}
+.menu-item.on{border-color:#4f8cff;box-shadow:0 0 0 2px rgba(79,140,255,.15)}
