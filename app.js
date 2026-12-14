@@ -736,6 +736,56 @@ if (compareBtn) compareBtn.addEventListener('click', () => {
   compareRun();
 });
 
+
+/* ---------- بحث في ملفات المشاريع (RAG بسيط) ---------- */
+function arNorm(s) {
+  return String(s || '')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .toLowerCase();
+}
+
+async function searchProjects(query, limit) {
+  if (!localStorage.getItem('khadimy_token')) return '';
+  let list = [];
+  try {
+    const r = await fetch(API + '/u/projects', { headers: authHeaders() });
+    const d = await r.json();
+    list = d.projects || [];
+  } catch (e) { return ''; }
+  if (!list.length) return '';
+  const terms = arNorm(query).split(/\s+/).filter(w => w.length > 2);
+  const chunks = [];
+  list.forEach((p) => {
+    const parts = (p.body || '').match(/[\s\S]{1,600}/g) || [];
+    parts.forEach((part) => {
+      const np = arNorm(part);
+      let score = 0;
+      terms.forEach((t) => { if (np.includes(t)) score += 2; });
+      if (np.includes(arNorm(p.title || ''))) score += 1;
+      if (score > 0) chunks.push({ score, title: p.title, text: part.trim() });
+    });
+  });
+  if (!chunks.length) return '';
+  chunks.sort((x, y) => y.score - x.score);
+  const top = chunks.slice(0, Number(limit) || 3);
+  return top.map((c) => '[ملف: ' + c.title + '] ' + c.text).join('\n\n').slice(0, 6000);
+}
+
+const ragBtn = $('#rag');
+function applyRag(on) {
+  localStorage.setItem('khadimy_rag', on ? '1' : '0');
+  if (ragBtn) ragBtn.classList.toggle('on', !!on);
+  setStatus(on ? 'هيدور في ملفات مشاريعك مع كل سؤال' : 'البحث في ملفات المشاريع مقفول');
+}
+if (ragBtn) {
+  const savedRag = localStorage.getItem('khadimy_rag') === '1';
+  ragBtn.classList.toggle('on', savedRag);
+  ragBtn.addEventListener('click', () => applyRag(localStorage.getItem('khadimy_rag') !== '1'));
+}
+
 async function send() {
   const text = input.value.trim();
   if ((!text && !pendingFile) || busy) return;
@@ -759,6 +809,11 @@ async function send() {
       return;
     }
     let linkContext = '';
+    if (localStorage.getItem('khadimy_rag') === '1') {
+      showTyping('بدور في ملفات مشاريعك…');
+      const projCtx = await searchProjects(text, 3);
+      if (projCtx) linkContext += '\n\n# من ملفات المشاريع (استخدمها كمصدر أساسي)\n' + projCtx;
+    }
     const urls = [...new Set((text.match(/https?:\/\/[^\s)»"'<>]+/g) || []))].slice(0, 2);
     for (const u of urls) {
       showTyping('بفتح اللينك…');
