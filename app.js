@@ -679,6 +679,48 @@ async function callChat(messages, linkContext) {
   return d;
 }
 
+async function callChatForce(messages, prov) {
+  const r = await fetch(API + '/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ messages, system: systemPrompt(''), code, userKey: '', userProvider: prov, forceProvider: prov }),
+  });
+  const d = await r.json();
+  if (!r.ok || !d.reply) throw new Error(d.error || 'مش قادر أجيب رد من ' + prov);
+  return d;
+}
+
+async function compareRun() {
+  const text = input.value.trim();
+  if (!text || busy) return;
+  busy = true; sendBtn.disabled = true;
+  input.value = ''; input.style.height = 'auto'; form.classList.remove('has-text');
+  history.push({ role: 'user', content: '⚖️ مقارنة: ' + text });
+  renderAll(); saveHistory();
+  showTyping('بسأل موديلين…');
+  const msgs = history.slice(-10).filter(m => !m.compare).map(m => ({ role: m.role, content: m.content }));
+  const pair = 'cmp' + Date.now();
+  const [ra, rb] = await Promise.all([
+    callChatForce(msgs, 'gemini').catch(e => ({ error: e.message })),
+    callChatForce(msgs, 'groq').catch(e => ({ error: e.message })),
+  ]);
+  hideTyping();
+  busy = false; sendBtn.disabled = false;
+  const push = (r, prov) => {
+    history.push(r.error
+      ? { role: 'assistant', content: 'مش قادر أجيب رد من ' + prov + ': ' + r.error, provider: prov, compare: true, pair }
+      : { role: 'assistant', content: r.reply, provider: r.provider, model: r.model, compare: true, pair });
+  };
+  push(ra, 'gemini');
+  push(rb, 'groq');
+  saveHistory(); renderAll();
+}
+
+const compareBtn = $('#compare');
+if (compareBtn) compareBtn.addEventListener('click', () => {
+  if (!input.value.trim()) { setStatus('اكتب السؤال الأول وبعدين اضغط ⚖️'); input.focus(); return; }
+  compareRun();
+});
+
 async function send() {
   const text = input.value.trim();
   if ((!text && !pendingFile) || busy) return;
@@ -1089,6 +1131,19 @@ function renderMsg(m) {
     mk('PDF', exportPdf);
     mk('Excel', exportExcel);
     mk('PPT', exportPpt);
+
+    if (m.compare) {
+      const pick = document.createElement('button');
+      pick.textContent = 'اختار الرد ده';
+      pick.onclick = () => {
+        const keep = history.filter((x) => x === m || x.pair !== m.pair);
+        keep.forEach((x) => { if (x === m) { delete x.compare; delete x.pair; } });
+        history = keep;
+        saveHistory(); renderAll();
+        setStatus('اتختار الرد ده');
+      };
+      meta.appendChild(pick);
+    }
 
     const rv = document.createElement('button');
     rv.textContent = 'راجع الرد';
