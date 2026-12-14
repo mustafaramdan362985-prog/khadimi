@@ -1263,8 +1263,12 @@ function loadOlder() {
   renderAll(true);
 }
 
+let lastTop = 0;
 chat.addEventListener('scroll', () => {
-  if (chat.scrollTop < 40 && startIdx() > 0) loadOlder();
+  const t = chat.scrollTop;
+  const goingUp = t < lastTop;
+  lastTop = t;
+  if (goingUp && t < 40 && startIdx() > 0) loadOlder();
 });
 
 /* ---------- البحث جوه المحادثة ---------- */
