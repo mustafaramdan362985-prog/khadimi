@@ -371,6 +371,29 @@ if (setLangEl) {
   setModeEl.addEventListener('change', savePrefs);
 }
 
+const menuBtn = $('#btn-menu');
+const menuSheet = $('#menu');
+if (menuBtn) menuBtn.addEventListener('click', () => { menuSheet.classList.remove('hidden'); });
+if ($('#menu-close')) $('#menu-close').addEventListener('click', () => menuSheet.classList.add('hidden'));
+if (menuSheet) menuSheet.addEventListener('click', (e) => { if (e.target === menuSheet) menuSheet.classList.add('hidden'); });
+
+const menuEasy = $('#menu-easy'), menuTts = $('#menu-tts');
+if (menuEasy) {
+  menuEasy.checked = document.body.classList.contains('easy');
+  menuEasy.addEventListener('change', () => {
+    document.body.classList.toggle('easy', menuEasy.checked);
+    localStorage.setItem('khadimy_easy', menuEasy.checked ? '1' : '0');
+  });
+}
+if (menuTts) {
+  menuTts.checked = localStorage.getItem('khadimy_tts') === '1';
+  menuTts.addEventListener('change', () => localStorage.setItem('khadimy_tts', menuTts.checked ? '1' : '0'));
+}
+['#btn-daily', '#camera', '#compare', '#deep', '#rag', '#btn-new'].forEach((s) => {
+  const el = $(s);
+  if (el) el.addEventListener('click', () => setTimeout(() => { if (menuSheet) menuSheet.classList.add('hidden'); }, 50));
+});
+
 const setTts = $('#set-tts');
 function applyTts(on) { localStorage.setItem('khadimy_tts', on ? '1' : '0'); }
 if (setTts) {
