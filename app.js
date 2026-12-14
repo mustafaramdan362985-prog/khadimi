@@ -1089,6 +1089,18 @@ function renderMsg(m) {
     mk('PDF', exportPdf);
     mk('Excel', exportExcel);
     mk('PPT', exportPpt);
+
+    const rv = document.createElement('button');
+    rv.textContent = 'راجع الرد';
+    rv.onclick = () => {
+      if (busy) return;
+      const head = 'راجع ردك السابق ده وانتقد نفسك بصراحة. قول بالظبط: (1) أي معلومة مش متأكد منها أو بدون مصدر، (2) أي رقم أو تاريخ محتاج تأكيد، (3) أي جزء ممكن يكون غلط أو ناقص، (4) التصحيح المقترح. لو الرد سليم قول كده بصراحة من غير مبالغة.\n\nالرد اللي تراجعه:\n';
+      input.value = head + m.content.slice(0, 3000);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+      setStatus('طلب مراجعة جاهز — ابعت');
+    };
+    meta.appendChild(rv);
   }
   col.appendChild(meta);
 
