@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=1797284600">
+<link rel="stylesheet" href="style.css?v=1797287000">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
 <script>
 /* قبل أي حاجة: امسح أي Service Worker قديم متسجّل من مسار تاني */
@@ -151,6 +151,17 @@ if ('serviceWorker' in navigator) {
       </select>
       <span id="set-status" class="muted"></span>
     </div>
+    <div class="code-row" style="margin-top:8px">
+      <select id="set-persona">
+        <option value="auto">وضع تلقائي</option>
+        <option value="researcher">باحث (مصادر وتوثيق)</option>
+        <option value="teacher">مدرس (شرح خطوة بخطوة)</option>
+        <option value="writer">كاتب (صياغة وتحرير)</option>
+        <option value="planner">مخطط (خطة ومهام)</option>
+        <option value="coder">مبرمج (كود وحل أخطاء)</option>
+      </select>
+      <label class="easy-toggle"><input type="checkbox" id="set-easy"> الوضع السهل (خط وأزرار أكبر)</label>
+    </div>
     <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
     <h4 style="margin:0 0 6px">📁 المشاريع</h4>
     <p id="proj-status" class="muted">سجّل دخول عشان تحفظ مشاريعك.</p>
@@ -166,6 +177,6 @@ if ('serviceWorker' in navigator) {
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" defer></script>
-<script src="app.js?v=1797286000"></script>
+<script src="app.js?v=1797287000"></script>
 </body>
 </html>
