@@ -288,3 +288,5 @@ body.easy .code-row input,body.easy .code-row select,body.easy .code-row button{
 .source-url{color:#7f8ba0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
 .source-go{color:#7c5cff;flex:0 0 auto;font-size:11.5px}
 body.easy .source-card{font-size:14px;padding:12px}
+
+.badge.failover{background:#2a2233;color:#d9b8ff;border-color:#4a3560}
