@@ -887,6 +887,8 @@ async function send() {
       content: stripActions(out.reply),
       provider: out.provider,
       model: out.model,
+      tried: out.tried || [],
+      startedWith: out.started_with || '',
       steps,
     });
   } catch (e) {
@@ -1187,6 +1189,14 @@ function renderMsg(m) {
       b.className = 'badge';
       b.textContent = providerName(m.provider) + (m.model ? ' · ' + shortModel(m.model) : '');
       meta.appendChild(b);
+    }
+    if (m.tried && m.tried.length) {
+      const f = document.createElement('span');
+      f.className = 'badge failover';
+      const names = [...new Set(m.tried.map((t) => String(t).split(/[\/:]/)[0].trim()))].slice(0, 3);
+      f.textContent = 'بدّل لوحده بعد: ' + names.join('، ');
+      f.title = m.tried.join('\n');
+      meta.appendChild(f);
     }
     const cp = document.createElement('button');
     cp.textContent = 'نسخ';
