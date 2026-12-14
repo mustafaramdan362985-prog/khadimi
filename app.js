@@ -391,6 +391,10 @@ if (menuTts) {
   menuTts.checked = localStorage.getItem('khadimy_tts') === '1';
   menuTts.addEventListener('change', () => localStorage.setItem('khadimy_tts', menuTts.checked ? '1' : '0'));
 }
+if ($('#btn-models')) $('#btn-models').addEventListener('click', () => { if (menuSheet) menuSheet.classList.add('hidden'); setTimeout(openModels, 60); });
+if ($('#model-close')) $('#model-close').addEventListener('click', () => $('#model-sheet').classList.add('hidden'));
+if ($('#model-sheet')) $('#model-sheet').addEventListener('click', (e) => { if (e.target === $('#model-sheet')) $('#model-sheet').classList.add('hidden'); });
+
 const menuFast = $('#menu-fast');
 if (menuFast) {
   menuFast.checked = localStorage.getItem('khadimy_fast') === '1';
@@ -709,6 +713,112 @@ function stripActions(reply) {
     .trim();
 }
 
+/* ---------- اختيار الموديل ---------- */
+const PROV_LABEL = { gemini: 'Gemini', groq: 'Groq', mistral: 'Mistral', openrouter: 'OpenRouter' };
+const PROV_ICON = { gemini: '✨', groq: '⚡', mistral: '🌬️', openrouter: '🔀' };
+let healthCache = null;
+let selProv = localStorage.getItem('khadimy_sel_prov') || '';
+let selModel = localStorage.getItem('khadimy_sel_model') || '';
+
+function saveSel() {
+  if (selProv) localStorage.setItem('khadimy_sel_prov', selProv);
+  if (selModel) localStorage.setItem('khadimy_sel_model', selModel);
+}
+function selKey() {
+  try { return selProv ? (localStorage.getItem('khadimy_key_' + selProv) || '') : ''; } catch (e) { return ''; }
+}
+
+async function loadHealth(force) {
+  if (healthCache && !force) return healthCache;
+  try {
+    const r = await fetch(API + '/health', { cache: 'no-store' });
+    const d = await r.json();
+    healthCache = Array.isArray(d.providers) ? d.providers : [];
+  } catch (e) { healthCache = []; }
+  return healthCache;
+}
+
+async function openModels() {
+  const sheet = $('#model-sheet');
+  if (!sheet) return;
+  sheet.classList.remove('hidden');
+  const list = $('#model-list');
+  list.innerHTML = '<p class="muted">بنجهّز القايمة…</p>';
+  const provs = await loadHealth(true);
+  list.innerHTML = '';
+  if (!provs.length) {
+    list.innerHTML = '<p class="muted">مش قادر أجيب قايمة الموديلات دلوقتي. جرّب تاني.</p>';
+    return;
+  }
+  if (!selProv || !provs.some((p) => p.id === selProv && p.ready)) {
+    const firstReady = provs.find((p) => p.ready);
+    if (firstReady) { selProv = firstReady.id; selModel = firstReady.strong || (firstReady.models || [])[0] || ''; saveSel(); }
+  }
+  provs.forEach((p) => {
+    const block = document.createElement('div');
+    block.className = 'model-block';
+    const head = document.createElement('div');
+    head.className = 'mhead';
+    head.textContent = (PROV_ICON[p.id] || '•') + ' ' + (PROV_LABEL[p.id] || p.id);
+    block.appendChild(head);
+    if (p.ready) {
+      const rows = [];
+      if (p.strong) rows.push({ m: p.strong, tag: 'الأقوى' });
+      if (p.fast && p.fast !== p.strong) rows.push({ m: p.fast, tag: 'الأسرع' });
+      (p.models || []).forEach((m) => { if (!rows.some((x) => x.m === m)) rows.push({ m: m, tag: '' }); });
+      rows.forEach((row) => {
+        const btn = document.createElement('button');
+        btn.className = 'model-row ready' + (selProv === p.id && selModel === row.m ? ' sel' : '');
+        const nm = document.createElement('span');
+        nm.className = 'mname';
+        nm.textContent = row.m;
+        if (row.tag) { const sm = document.createElement('small'); sm.textContent = row.tag; nm.appendChild(sm); }
+        const tg = document.createElement('span');
+        tg.className = 'tag ready'; tg.textContent = 'جاهز ✓';
+        btn.appendChild(nm); btn.appendChild(tg);
+        btn.onclick = () => {
+          selProv = p.id; selModel = row.m; saveSel();
+          $('#model-sheet').classList.add('hidden');
+          setStatus('الموديل: ' + (PROV_LABEL[p.id] || p.id) + ' · ' + row.m);
+        };
+        block.appendChild(btn);
+      });
+    } else {
+      const row = document.createElement('div');
+      row.className = 'model-row';
+      const nm = document.createElement('span');
+      nm.className = 'mname';
+      nm.textContent = 'كل موديلات ' + (PROV_LABEL[p.id] || p.id);
+      const sm = document.createElement('small');
+      sm.textContent = 'مش متاح على السيرفر';
+      nm.appendChild(sm);
+      const tg = document.createElement('span');
+      tg.className = 'tag need'; tg.textContent = 'محتاج مفتاحك';
+      row.appendChild(nm); row.appendChild(tg);
+      block.appendChild(row);
+      const kr = document.createElement('div');
+      kr.className = 'keyrow';
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.autocomplete = 'off';
+      inp.placeholder = 'الصق مفتاحك هنا (اختياري)';
+      try { inp.value = localStorage.getItem('khadimy_key_' + p.id) || ''; } catch (e) {}
+      const btn = document.createElement('button');
+      btn.className = 'ghost'; btn.textContent = 'احفظ';
+      btn.onclick = () => {
+        const v = inp.value.trim();
+        if (!v) { setStatus('الصق المفتاح الأول.'); return; }
+        localStorage.setItem('khadimy_key_' + p.id, v);
+        inp.value = '';
+        setStatus('مفتاح ' + (PROV_LABEL[p.id] || p.id) + ' اتحفظ على جهازك.');
+        healthCache = null;
+      };
+      kr.appendChild(inp); kr.appendChild(btn);
+      block.appendChild(kr);
+    }
+    list.appendChild(block);
+  });
+}
+
 function wantsFast(messages) {
   try { if (localStorage.getItem('khadimy_fast') === '1') return true; } catch (e) {}
   const last = messages.filter(m => m.role === 'user').slice(-1)[0];
@@ -719,7 +829,12 @@ function wantsFast(messages) {
 async function callChat(messages, linkContext) {
   const r = await fetch(API + '/chat', {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ messages, system: systemPrompt(linkContext), code, userKey, userProvider, fast: wantsFast(messages) }),
+    body: JSON.stringify({
+      messages, system: systemPrompt(linkContext), code,
+      userKey: selKey() || userKey, userProvider: selProv || userProvider,
+      preferProvider: selProv || undefined, preferModel: selModel || undefined,
+      fast: wantsFast(messages),
+    }),
   });
   const d = await r.json();
   if (!r.ok || !d.reply) throw new Error(d.error || 'مش قادر أرد دلوقتي، جرب تاني.');
