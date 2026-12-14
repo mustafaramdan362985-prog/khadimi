@@ -277,3 +277,14 @@ body.easy .approval button{padding:13px 20px;font-size:15px}
 body.easy .code-row input,body.easy .code-row select,body.easy .code-row button{font-size:15px;padding:12px}
 
 #deep.on,#compare.on,#rag.on{background:linear-gradient(135deg,#7c5cff,#4f8cff);color:#fff;border-color:transparent}
+
+/* ---------- كروت المصادر ---------- */
+.sources{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.sources-title{font-size:11.5px;color:#8b97ab}
+.source-card{display:flex;align-items:center;gap:9px;text-decoration:none;background:#131924;border:1px solid #242b39;
+  border-radius:12px;padding:9px 12px;color:#dfe7f5;font-size:12.5px;transition:border-color .15s}
+.source-card:hover{border-color:#3c4f78}
+.source-host{font-weight:700;color:#9fc0ff;flex:0 0 auto;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.source-url{color:#7f8ba0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+.source-go{color:#7c5cff;flex:0 0 auto;font-size:11.5px}
+body.easy .source-card{font-size:14px;padding:12px}
