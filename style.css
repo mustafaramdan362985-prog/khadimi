@@ -112,10 +112,14 @@ button{font-family:inherit;cursor:pointer}
 }
 .bubble pre.code code{background:none;padding:0;font-size:12.5px}
 .meta{
-  display:flex;align-items:center;gap:9px;margin-top:7px;
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin-top:7px;
   font-size:11px;color:var(--muted);padding:0 4px;
 }
-.meta .badge{border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:rgba(255,255,255,.02)}
+.meta .badge{
+  border:1px solid var(--line);border-radius:999px;padding:2px 9px;
+  background:rgba(255,255,255,.02);white-space:nowrap;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;line-height:1.5;
+}
 .meta button{background:none;border:0;color:var(--muted);font-size:11px;padding:2px 3px}
 .meta button:hover{color:#fff}
 .publish{
