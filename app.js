@@ -262,8 +262,8 @@ $('#btn-new').addEventListener('click', () => {
   input.value = ''; setStatus('محادثة جديدة');
 });
 $('#btn-memory').addEventListener('click', () => { loadProjects();
-  $('#byok-key').value = userKey;
-  $('#byok-provider').value = userProvider;
+  if ($('#byok-key')) $('#byok-key').value = userKey;
+  if ($('#byok-provider')) $('#byok-provider').value = userProvider;
   $('#sheet-body').dataset.filled = '';
   applyMode();
   $('#sheet').classList.remove('hidden');
@@ -291,7 +291,7 @@ $('#code-save').addEventListener('click', async () => {
   } catch (e) { st.textContent = 'مش قادر أتحقق دلوقتي.'; }
 });
 
-$('#byok-save').addEventListener('click', () => {
+if ($('#byok-save')) $('#byok-save').addEventListener('click', () => {
   const k = $('#byok-key').value.trim();
   const pr = $('#byok-provider').value;
   if (!k) { $('#byok-status').textContent = 'الصق المفتاح الأول.'; return; }
@@ -301,7 +301,7 @@ $('#byok-save').addEventListener('click', () => {
   $('#byok-status').textContent = 'اتحفظ في المتصفح.';
 });
 
-$('#byok-clear').addEventListener('click', () => {
+if ($('#byok-clear')) $('#byok-clear').addEventListener('click', () => {
   userKey = ''; localStorage.removeItem('pharos_key');
   $('#byok-key').value = '';
   $('#byok-status').textContent = 'اتمسح. رجعنا لمفاتيح الموقع.';
