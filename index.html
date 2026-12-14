@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=1797296800">
+<link rel="stylesheet" href="style.css?v=1797296900">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
 <script>
 /* قبل أي حاجة: امسح أي Service Worker قديم متسجّل من مسار تاني */
@@ -89,7 +89,6 @@ if ('serviceWorker' in navigator) {
     <button id="rag" class="menu-item">📚 ابحث في ملفات مشاريعي</button>
     <label class="menu-item toggle"><input type="checkbox" id="menu-easy"> الوضع السهل (خط وأزرار أكبر)</label>
     <label class="menu-item toggle"><input type="checkbox" id="menu-tts"> اسمع الردود تلقائيًا</label>
-    <label class="menu-item toggle"><input type="checkbox" id="menu-fast"> ⚡ ردود أسرع (موديل أخف)</label>
     <hr style="border:0;border-top:1px solid #242b39;margin:6px 0">
     <button id="btn-models" class="menu-item">🤖 اختيار الموديل</button>
     <button id="btn-memory" class="menu-item">🧠 الإعدادات والذاكرة</button>
@@ -171,6 +170,15 @@ if ('serviceWorker' in navigator) {
       <span id="byok-status" class="muted"></span>
     </div>
     <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
+    <h4 style="margin:0 0 6px">🤖 طريقة اختيار الموديل</h4>
+    <div class="mode-group">
+      <label><input type="radio" name="mmode" value="auto"> <b>تلقائي</b> — خادمي يوزّع لوحده على كل الموديلات المجانية حسب المهمة</label>
+      <label><input type="radio" name="mmode" value="quality"> <b>أعلى جودة</b> — أقوى موديل متاح دايمًا، حتى لو أبطأ</label>
+      <label><input type="radio" name="mmode" value="fast"> <b>أسرع</b> — أسرع موديل، للأسئلة القصيرة</label>
+      <label><input type="radio" name="mmode" value="manual"> <b>أختار الموديل بنفسي</b></label>
+    </div>
+    <p class="muted" id="mode-note" style="font-size:11px;margin:6px 0 0"></p>
+    <hr style="border:0;border-top:1px solid #242b39;margin:12px 0">
     <h4 style="margin:0 0 6px">🌐 اللغة وأسلوب الرد</h4>
     <div class="code-row">
       <select id="set-lang">
@@ -213,6 +221,6 @@ if ('serviceWorker' in navigator) {
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" defer></script>
-<script src="app.js?v=1797296800"></script>
+<script src="app.js?v=1797296900"></script>
 </body>
 </html>
