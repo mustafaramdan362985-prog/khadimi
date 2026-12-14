@@ -854,6 +854,7 @@ async function callChat(messages, linkContext) {
       messages, system: systemPrompt(linkContext), code,
       userKey: selKey() || userKey, userProvider: selProv || userProvider,
       preferProvider: selProv || undefined, preferModel: selModel || undefined,
+      deep: localStorage.getItem('khadimy_deep') === '1',
       fast: wantsFast(messages),
     }),
   });
@@ -1022,7 +1023,7 @@ async function send() {
       const f = pendingFile;
       clearPending();
       const out = await analyzeFile(f, text || 'لخّص الملف واستخرج أهم المعلومات');
-      history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route,
+      history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route, sources: out.sources || [],
         steps: [{ label: 'ملف: ' + f.name, detail: f.type || '' }] });
       hideTyping(); busy = false; sendBtn.disabled = false;
       saveHistory(); renderAll();
@@ -1352,7 +1353,7 @@ async function finishRecording() {
   showTyping('بسمع التسجيل…');
   try {
     const out = await analyzeFile(file, 'فرّغ التسجيل الصوتي ده بالعربي المصري، وبعدين رد على اللي اتقال باختصار ومفيد. لو مفيش كلام واضح قول كده.');
-    history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route,
+    history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route, sources: out.sources || [],
       steps: [{ label: 'تفريغ صوتي', detail: ext + ' · ' + kb + ' كيلو' }] });
   } catch (e) {
     history.push({ role: 'assistant', content: '⚠️ ' + (e.message || 'مش قادر أسمع التسجيل'), error: true });
@@ -1548,6 +1549,29 @@ function renderMsg(m) {
     meta.appendChild(rv);
   }
   col.appendChild(meta);
+
+  if (m.role === 'assistant' && Array.isArray(m.sources) && m.sources.length) {
+    const gbox = document.createElement('div');
+    gbox.className = 'sources';
+    const gt = document.createElement('div');
+    gt.className = 'sources-title';
+    gt.textContent = 'مصادر جوجل (' + m.sources.length + ')';
+    gbox.appendChild(gt);
+    m.sources.forEach((sc) => {
+      let host = sc.url;
+      try { host = new URL(sc.url).hostname.replace(/^www\./, ''); } catch (e) {}
+      const card = document.createElement('a');
+      card.className = 'source-card';
+      card.href = sc.url; card.target = '_blank'; card.rel = 'noopener noreferrer';
+      const h = document.createElement('span'); h.className = 'source-host'; h.textContent = host;
+      const p = document.createElement('span'); p.className = 'source-url';
+      p.textContent = String(sc.title || sc.url).slice(0, 80);
+      const go = document.createElement('span'); go.className = 'source-go'; go.textContent = 'افتح ↗';
+      card.appendChild(h); card.appendChild(p); card.appendChild(go);
+      gbox.appendChild(card);
+    });
+    col.appendChild(gbox);
+  }
 
   if (m.role === 'assistant') {
     const urls = [...new Set((m.content.match(/https?:\/\/[^\s)\]»"'<>]+/g) || []))]
