@@ -141,11 +141,18 @@ function systemPrompt(linkContext) {
   const langLine = lang === 'en' ? '\n\n# Language\nReply in English unless the user writes in Arabic.'
     : lang === 'ar-fus' ? '\n\n# اللغة\nاكتب ردودك بالعربية الفصحى المبسطة.'
     : '\n\n# اللغة\nاكتب ردودك بالعامية المصرية.';
+  const persona = localStorage.getItem('khadimy_persona') || 'auto';
+  const personaLine = persona === 'researcher' ? '\n# الوضع\nوضع باحث: دوّر في مصادر متعددة، اذكر المصادر بصراحة، ولو المصادر متضاربة قول كده بوضوح.'
+    : persona === 'teacher' ? '\n# الوضع\nوضع مدرس: اشرح من الأساس، خطوة بخطوة، بمثال بسيط، وفي الآخر سؤالين مراجعة.'
+    : persona === 'writer' ? '\n# الوضع\nوضع كاتب: اكتب نص جاهز للنشر، بلغة سليمة، وبعدين قول باختصار إيه اللي عدّلته ليه.'
+    : persona === 'planner' ? '\n# الوضع\nوضع مخطط: حوّل الطلب لخطة فيها خطوات مرقمة، وقت تقديري لكل خطوة، وأول خطوة عملية دلوقتي.'
+    : persona === 'coder' ? '\n# الوضع\nوضع مبرمج: كود شغال كامل مع شرح مختصر، ونبّه على الأخطاء الشائعة.'
+    : '';
   const modeLine = mode === 'short' ? '\n# الأسلوب\nردود مختصرة جداً: أهم النقاط بس، بدون مقدمات.'
     : mode === 'detail' ? '\n# الأسلوب\nردود مفصّلة ومنظمة بعناوين وأمثلة.'
     : mode === 'study' ? '\n# الأسلوب\nوضع دراسة: اشرح خطوة بخطوة، حط أسئلة مراجعة في الآخر، ونظم المعلومات في نقاط واضحة.'
     : '';
-  return `${identity}${langLine}${modeLine}
+  return `${identity}${langLine}${modeLine}${personaLine}
 
 # طريقة الشغل (إلزامية)
 0. قاعدة أساسية: أي طلب فيه بحث/معلومات حديثة/حساب/كود/قراءة صفحة/صورة، **لازم** تستخدم أداة الأول. ممنوع تجاوب من دماغك في الحالات دي. الأدوات بتشتغل في جولة وبعدين بتبعتلك النتيجة وتكتب الإجابة النهائية.
@@ -344,6 +351,28 @@ if (setLangEl) {
   };
   setLangEl.addEventListener('change', savePrefs);
   setModeEl.addEventListener('change', savePrefs);
+}
+
+const setPersona = $('#set-persona');
+const setEasy = $('#set-easy');
+function applyEasy(on) {
+  document.body.classList.toggle('easy', !!on);
+}
+if (setPersona) {
+  setPersona.value = localStorage.getItem('khadimy_persona') || 'auto';
+  setPersona.addEventListener('change', () => {
+    localStorage.setItem('khadimy_persona', setPersona.value);
+    if (setPrefsStatus) setPrefsStatus.textContent = 'اتحفظ';
+  });
+}
+if (setEasy) {
+  const saved = localStorage.getItem('khadimy_easy') === '1';
+  setEasy.checked = saved;
+  applyEasy(saved);
+  setEasy.addEventListener('change', () => {
+    localStorage.setItem('khadimy_easy', setEasy.checked ? '1' : '0');
+    applyEasy(setEasy.checked);
+  });
 }
 
 async function loadProjects() {
