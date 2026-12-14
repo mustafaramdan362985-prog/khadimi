@@ -261,3 +261,17 @@ body.dragging::after{
 .proj-row .proj-title{font-size:13px;color:#dfe7f5;font-weight:600}
 .proj-row .proj-body{font-size:11.5px;color:#8b97ab}
 .proj-row button{position:absolute;left:9px;top:9px;font-size:11px;padding:4px 9px}
+
+/* ---------- الوضع السهل ---------- */
+.easy-toggle{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#c9d2e3;cursor:pointer}
+.easy-toggle input{width:18px;height:18px;accent-color:#7c5cff}
+body.easy{font-size:17px}
+body.easy .bubble{font-size:17px;line-height:1.95}
+body.easy #input{font-size:17px}
+body.easy .top h1{font-size:18px}
+body.easy .top p{font-size:12.5px}
+body.easy #send,body.easy #attach,body.easy #camera,body.easy #mic{width:50px;height:50px;flex:0 0 50px;font-size:20px}
+body.easy .steps{font-size:15px}
+body.easy .hint{font-size:12.5px}
+body.easy .approval button{padding:13px 20px;font-size:15px}
+body.easy .code-row input,body.easy .code-row select,body.easy .code-row button{font-size:15px;padding:12px}
