@@ -256,7 +256,7 @@ $('#btn-daily').addEventListener('click', () => {
   setStatus('قالب ملخص اليوم جاهز — عدّله لو عايز وابعت');
 });
 $('#btn-new').addEventListener('click', () => {
-  history = []; saveHistory(); renderAll();
+  history = []; extra = 0; saveHistory(); renderAll();
   input.value = ''; setStatus('محادثة جديدة');
 });
 $('#btn-memory').addEventListener('click', () => { loadProjects();
@@ -388,6 +388,11 @@ if (menuEasy) {
 if (menuTts) {
   menuTts.checked = localStorage.getItem('khadimy_tts') === '1';
   menuTts.addEventListener('change', () => localStorage.setItem('khadimy_tts', menuTts.checked ? '1' : '0'));
+}
+const menuFast = $('#menu-fast');
+if (menuFast) {
+  menuFast.checked = localStorage.getItem('khadimy_fast') === '1';
+  menuFast.addEventListener('change', () => localStorage.setItem('khadimy_fast', menuFast.checked ? '1' : '0'));
 }
 ['#btn-daily', '#camera', '#compare', '#deep', '#rag', '#btn-new'].forEach((s) => {
   const el = $(s);
@@ -702,10 +707,17 @@ function stripActions(reply) {
     .trim();
 }
 
+function wantsFast(messages) {
+  try { if (localStorage.getItem('khadimy_fast') === '1') return true; } catch (e) {}
+  const last = messages.filter(m => m.role === 'user').slice(-1)[0];
+  const t = String((last && last.content) || '');
+  return t.length < 40 && t.indexOf('```') === -1 && t.indexOf('\n') === -1;
+}
+
 async function callChat(messages, linkContext) {
   const r = await fetch(API + '/chat', {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ messages, system: systemPrompt(linkContext), code, userKey, userProvider }),
+    body: JSON.stringify({ messages, system: systemPrompt(linkContext), code, userKey, userProvider, fast: wantsFast(messages) }),
   });
   const d = await r.json();
   if (!r.ok || !d.reply) throw new Error(d.error || 'مش قادر أرد دلوقتي، جرب تاني.');
@@ -863,7 +875,7 @@ async function send() {
   input.value = ''; input.style.height = 'auto'; form.classList.remove('has-text');
   const userText = text || (pendingFile && /^image\//.test(pendingFile.type || '') ? '📷 صورة' : '📎 ' + (pendingFile ? pendingFile.name : 'ملف'));
   history.push({ role: 'user', content: userText });
-  renderAll(); saveHistory();
+  extra = 0; renderAll(); saveHistory();
   showTyping('بيفكر…');
 
   try {
@@ -1219,12 +1231,88 @@ $('#mic').addEventListener('click', () => {
 });
 
 /* ---------- الرسم ---------- */
-function renderAll() {
-  chat.querySelectorAll('.msg').forEach(n => n.remove());
-  $('#welcome').classList.toggle('hidden', history.length > 0);
-  history.forEach((m) => chat.appendChild(renderMsg(m)));
-  chat.scrollTop = chat.scrollHeight;
+const PAGE = 12;
+let extra = 0;
+
+function startIdx() {
+  return Math.max(0, history.length - PAGE - extra);
 }
+
+function renderAll(keepScroll) {
+  const oldH = chat.scrollHeight, oldTop = chat.scrollTop;
+  chat.querySelectorAll('.msg, .load-more').forEach(n => n.remove());
+  $('#welcome').classList.toggle('hidden', history.length > 0);
+  const s = startIdx();
+  const frag = document.createDocumentFragment();
+  if (s > 0) {
+    const more = document.createElement('button');
+    more.className = 'load-more';
+    more.textContent = '⬆️ حمّل الرسايل الأقدم (' + s + ')';
+    more.onclick = () => loadOlder();
+    frag.appendChild(more);
+  }
+  history.slice(s).forEach((m) => frag.appendChild(renderMsg(m)));
+  chat.appendChild(frag);
+  if (keepScroll) chat.scrollTop = oldTop + (chat.scrollHeight - oldH);
+  else chat.scrollTop = chat.scrollHeight;
+  if (!$('#search-bar').classList.contains('hidden')) searchRun(0);
+}
+
+function loadOlder() {
+  if (startIdx() === 0) return;
+  extra += PAGE;
+  renderAll(true);
+}
+
+chat.addEventListener('scroll', () => {
+  if (chat.scrollTop < 40 && startIdx() > 0) loadOlder();
+});
+
+/* ---------- البحث جوه المحادثة ---------- */
+let searchHits = [], searchAt = -1;
+
+function searchBarOpen() { return !$('#search-bar').classList.contains('hidden'); }
+
+function searchClear() {
+  chat.querySelectorAll('.bubble.hit, .bubble.hit-active').forEach(n => n.classList.remove('hit', 'hit-active'));
+  searchHits = []; searchAt = -1;
+  $('#search-count').textContent = '';
+}
+
+function searchRun(step) {
+  const q = String($('#search-input').value || '').trim().toLowerCase();
+  searchClear();
+  if (!q) return;
+  const idxs = [];
+  history.forEach((m, i) => { if (String(m.content || '').toLowerCase().includes(q)) idxs.push(i); });
+  if (!idxs.length) { $('#search-count').textContent = '0/0'; return; }
+  searchHits = idxs;
+  searchAt = step > 0 ? Math.min(idxs.length - 1, searchAt + 1)
+    : step < 0 ? Math.max(0, searchAt - 1)
+    : 0;
+  const target = idxs[searchAt];
+  if (target < startIdx()) { extra = history.length - target; renderAll(true); searchClear(); searchHits = idxs; }
+  const nodes = [...chat.querySelectorAll('.msg')];
+  const s = startIdx();
+  idxs.forEach(i => { const n = nodes[i - s]; if (n) { const b = n.querySelector('.bubble'); if (b) b.classList.add('hit'); } });
+  const an = nodes[target - s];
+  if (an) {
+    const b = an.querySelector('.bubble');
+    if (b) { b.classList.remove('hit'); b.classList.add('hit-active'); }
+    an.scrollIntoView({ block: 'center' });
+  }
+  $('#search-count').textContent = (searchAt + 1) + '/' + idxs.length;
+}
+
+$('#btn-search').addEventListener('click', () => {
+  if (searchBarOpen()) { $('#search-bar').classList.add('hidden'); searchClear(); }
+  else { $('#search-bar').classList.remove('hidden'); $('#search-input').focus(); }
+});
+$('#search-close').addEventListener('click', () => { $('#search-bar').classList.add('hidden'); searchClear(); });
+$('#search-next').addEventListener('click', () => searchRun(1));
+$('#search-prev').addEventListener('click', () => searchRun(-1));
+$('#search-input').addEventListener('input', () => searchRun(0));
+$('#search-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchRun(1); } });
 
 function renderMsg(m) {
   const wrap = document.createElement('div');
