@@ -395,11 +395,26 @@ if ($('#btn-models')) $('#btn-models').addEventListener('click', () => { if (men
 if ($('#model-close')) $('#model-close').addEventListener('click', () => $('#model-sheet').classList.add('hidden'));
 if ($('#model-sheet')) $('#model-sheet').addEventListener('click', (e) => { if (e.target === $('#model-sheet')) $('#model-sheet').classList.add('hidden'); });
 
-const menuFast = $('#menu-fast');
-if (menuFast) {
-  menuFast.checked = localStorage.getItem('khadimy_fast') === '1';
-  menuFast.addEventListener('change', () => localStorage.setItem('khadimy_fast', menuFast.checked ? '1' : '0'));
+/* طريقة اختيار الموديل: تلقائي / أعلى جودة / أسرع / يدوي */
+function getMode() {
+  try { return localStorage.getItem('khadimy_mode') || 'auto'; } catch (e) { return 'auto'; }
 }
+function setMode(v) {
+  try { localStorage.setItem('khadimy_mode', v); } catch (e) {}
+  document.querySelectorAll('input[name="mmode"]').forEach((r) => { r.checked = r.value === v; });
+  const note = $('#mode-note');
+  if (note) {
+    note.textContent = v === 'auto' ? 'خادمي بيوزّع الطلبات على كل الموديلات المجانية المتاحة ويختار الأنسب حسب المهمة.'
+      : v === 'quality' ? 'هيروح لأقوى موديل متاح دايمًا.'
+      : v === 'fast' ? 'هيروح لأسرع موديل، مناسب للأسئلة القصيرة.'
+      : 'اختَر الموديل بنفسك من «اختيار الموديل» في القائمة.';
+  }
+  if (v === 'manual') setTimeout(openModels, 120);
+}
+document.querySelectorAll('input[name="mmode"]').forEach((r) => {
+  r.addEventListener('change', () => { if (r.checked) setMode(r.value); });
+});
+setMode(getMode());
 ['#btn-daily', '#camera', '#compare', '#deep', '#rag', '#btn-new'].forEach((s) => {
   const el = $(s);
   if (el) el.addEventListener('click', () => setTimeout(() => { if (menuSheet) menuSheet.classList.add('hidden'); }, 50));
@@ -854,6 +869,7 @@ async function callChat(messages, linkContext) {
       messages, system: systemPrompt(linkContext), code,
       userKey: selKey() || userKey, userProvider: selProv || userProvider,
       preferProvider: selProv || undefined, preferModel: selModel || undefined,
+      mode: getMode(),
       deep: localStorage.getItem('khadimy_deep') === '1',
       fast: wantsFast(messages),
     }),
