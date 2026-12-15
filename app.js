@@ -1161,6 +1161,12 @@ async function refreshAccount() {
     if (!r.ok) { localStorage.removeItem(LS_TOKEN); account = null; accShow(false); return; }
     const d = await r.json();
     account = d.user;
+    if (d.owner) {
+      unlocked = true;
+      if (code) localStorage.setItem('pharos_code', code);
+      applyMode();
+      setStatus('الوضع الشخصي');
+    }
     $('#acc-who').textContent = d.user.email;
     $('#acc-profile').value = (d.memory && d.memory.profile) || '';
     $('#acc-rules').value = (d.memory && d.memory.rules) || '';
