@@ -630,10 +630,13 @@ async function renderProjectFiles(p, fbox) {
         fr.readAsDataURL(f);
       });
       try {
-        const r = await fetch(API + '/u/projects/files', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ project_id: p.id, name: f.name, mime: f.type || 'application/octet-stream', data }) });
+        const ctl = new AbortController();
+        const tm = setTimeout(() => ctl.abort(), 60000);
+        const r = await fetch(API + '/u/projects/files', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ project_id: p.id, name: f.name, mime: f.type || 'application/octet-stream', data }), signal: ctl.signal });
+        clearTimeout(tm);
         const d = await r.json();
-        if (d.error) hint.textContent = d.error;
-      } catch (e) { hint.textContent = 'الرفع فشل'; }
+        if (d.error) { hint.textContent = d.error; continue; }
+      } catch (e) { hint.textContent = 'الرفع فشل، جرب تاني'; }
     }
     hint.textContent = 'اترفع';
     inp.value = '';
