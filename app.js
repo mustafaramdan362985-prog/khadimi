@@ -591,8 +591,14 @@ async function renderProjectFiles(p, fbox) {
             if (!rr.ok) { hint.textContent = 'مش قادر أفتح الملف'; return; }
             const blob = await rr.blob();
             const u = URL.createObjectURL(blob);
-            window.open(u, '_blank');
-            setTimeout(() => URL.revokeObjectURL(u), 60000);
+            let w = null;
+            try { w = window.open(u, '_blank'); } catch (e) { w = null; }
+            if (!w) {
+              const a = document.createElement('a');
+              a.href = u; a.download = f.name || 'file';
+              document.body.appendChild(a); a.click(); a.remove();
+            }
+            setTimeout(() => URL.revokeObjectURL(u), 120000);
           } catch (e) { hint.textContent = 'مش قادر أفتح الملف'; }
         };
         const rm = document.createElement('button');
