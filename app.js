@@ -59,7 +59,19 @@ function authHeaders() {
 
 init();
 
+// دخول تلقائي من لينك: /#login=TOKEN
+async function consumeMagicLogin() {
+  try {
+    const h = String(location.hash || '');
+    const m = h.match(/[#&]login=([A-Za-z0-9_-]{20,400})/);
+    if (!m) return;
+    localStorage.setItem(LS_TOKEN, decodeURIComponent(m[1]));
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) {}
+}
+
 async function init() {
+  await consumeMagicLogin();
   loadHistory();
   renderAll();
   try { setTimeout(primePermissionsOnce, 900); } catch (e) {}
