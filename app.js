@@ -1178,35 +1178,56 @@ async function searchProjects(query, limit) {
   return top.map((c) => '[ملف: ' + c.title + '] ' + c.text).join('\n\n').slice(0, 6000);
 }
 
-async function projectFilesContext() {
+async function projectFilesContext(query) {
   if (!localStorage.getItem('khadimy_token')) return '';
-  const r = await fetch(API + '/u/projects', { headers: authHeaders() });
-  const d = await r.json();
-  const projects = (d.projects || []).slice(0, 6);
-  const out = [];
-  let budget = 12000;
+  let projects = [];
+  try {
+    const r = await fetch(API + '/u/projects', { headers: authHeaders() });
+    const d = await r.json();
+    projects = (d.projects || []).slice(0, 8);
+  } catch (e) { return ''; }
+  if (!projects.length) return '';
+  const terms = arNorm(query).split(/\s+/).filter((w) => w.length > 2);
+  const index = [];
+  const chunks = [];
+  let budget = 14000;
   for (const p of projects) {
     try {
       const rr = await fetch(API + '/u/projects/files?project_id=' + encodeURIComponent(p.id), { headers: authHeaders() });
       const dd = await rr.json();
-      const files = (dd.files || []).slice(0, 5);
+      const files = (dd.files || []).slice(0, 6);
       if (!files.length) continue;
-      out.push('## ' + p.title + ': ' + files.map((f) => f.name).join('، '));
+      index.push('## ' + p.title + ': ' + files.map((f) => f.name).join('، '));
       for (const f of files) {
         if (budget <= 0) break;
         if (!isTextFile(f.name, f.mime)) continue;
         try {
           const br = await fetch(API + '/u/projects/file?id=' + encodeURIComponent(f.id), { headers: authHeaders() });
           if (!br.ok) continue;
-          let txt = await br.text();
-          txt = txt.slice(0, Math.min(4000, budget));
+          let txt = (await br.text()).slice(0, Math.min(6000, budget));
           budget -= txt.length;
-          out.push('### ' + f.name + '\n' + txt);
+          const parts = txt.match(/[\s\S]{1,600}/g) || [];
+          parts.forEach((part) => {
+            const np = arNorm(part);
+            let score = 0;
+            terms.forEach((t) => { if (np.includes(t)) score += 2; });
+            if (np.includes(arNorm(p.title || ''))) score += 1;
+            if (score > 0) chunks.push({ score, title: p.title, file: f.name, text: part.trim() });
+          });
+          if (!terms.length) chunks.push({ score: 1, title: p.title, file: f.name, text: txt.slice(0, 1200) });
         } catch (e) {}
       }
     } catch (e) {}
   }
-  return out.join('\n\n');
+  if (!index.length) return '';
+  let out = 'ملفات المشاريع المتاحة:\n' + index.join('\n');
+  if (chunks.length) {
+    chunks.sort((x, y) => y.score - x.score);
+    const top = chunks.slice(0, 6);
+    out += '\n\nمقتطفات من الملفات (استخدمها كمصدر أساسي):\n' +
+      top.map((c) => '[مشروع: ' + c.title + ' | ملف: ' + c.file + ']\n' + c.text).join('\n\n');
+  }
+  return out.slice(0, 16000);
 }
 
 const ragBtn = $('#rag');
@@ -1288,7 +1309,7 @@ async function send() {
       showTyping('بدور في ملفات مشاريعك…');
       const projCtx = await searchProjects(text, 3);
     let fileCtx = '';
-    try { fileCtx = await projectFilesContext(); } catch (e) {}
+    try { fileCtx = await projectFilesContext(text); } catch (e) {}
       if (projCtx) linkContext += '\n\n# من ملفات المشاريع (استخدمها كمصدر أساسي)\n' + projCtx;
       if (fileCtx) linkContext += '\n\n# ملفات مرفوعة على المشاريع\n' + fileCtx;
     }
