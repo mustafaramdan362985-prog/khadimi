@@ -66,12 +66,13 @@ async function consumeMagicLogin() {
     const m = h.match(/[#&]login=([A-Za-z0-9_-]{20,400})/);
     if (!m) return;
     localStorage.setItem(LS_TOKEN, decodeURIComponent(m[1]));
-    history.replaceState(null, '', location.pathname + location.search);
+    try { window.history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   } catch (e) {}
 }
 
 async function init() {
   await consumeMagicLogin();
+  setTimeout(consumeMagicLogin, 0);
   loadHistory();
   renderAll();
   try { setTimeout(primePermissionsOnce, 900); } catch (e) {}
