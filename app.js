@@ -149,6 +149,10 @@ function systemPrompt(linkContext) {
   const today = new Intl.DateTimeFormat('ar-EG', {
     timeZone: 'Africa/Cairo', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   }).format(new Date());
+  const nowLocal = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(new Date()).replace(' ', 'T');
 
   const identity = unlocked
     ? 'انت "خادمي": وكيل ذكي بيشتغل مهام كاملة لوحده. ده الوضع الشخصي لصاحب الحساب، وبتفهم العامية المصرية كويس.'
@@ -220,6 +224,8 @@ function systemPrompt(linkContext) {
 
 # النهاردة
 ${today}
+الوقت الحالي بالظبط (توقيت القاهرة): ${nowLocal}
+لو هتحسب تذكير أو موعد، احسبه من الوقت ده بالظبط، ومتخمنش الساعة من دماغك.
 
 ${unlocked ? '# آخر وظايف مسجلة\n' + (jobsText || '(مفيش بيانات)') : ''}
 
