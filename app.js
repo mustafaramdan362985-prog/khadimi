@@ -1293,6 +1293,25 @@ $('#acc-delete').addEventListener('click', async () => {
 /* ---------- تسجيل صوت من الميكروفون ---------- */
 let recorder = null, recChunks = [], recTimer = null, recStart = 0, recStream = null;
 
+function isAndroidApp() {
+  return /Android/i.test(navigator.userAgent || '');
+}
+function isIOS() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+
+// رسالة عربية واضحة لو الإذن مرفوض، مع خطوات التفعيل من إعدادات الموبايل
+function permissionHelp(kind) {
+  const what = kind === 'camera' ? 'الكاميرا' : 'الميكروفون';
+  const steps = isAndroidApp()
+    ? 'إعدادات الموبايل ← التطبيقات ← خادمي ← الأذونات ← ' + what + ' ← اسمح'
+    : isIOS()
+      ? 'إعدادات الآيفون ← خادمي ← ' + what + ' ← شغّلها'
+      : 'من إعدادات المتصفح: اضغط على علامة القفل جنب العنوان ← الأذونات ← ' + what + ' ← اسمح، وبعدين ارفع الصفحة تاني';
+  const alt = kind === 'camera' ? 'أو ارفع صورة من 📎.' : 'أو ارفع ملف صوت من 📎.';
+  return 'محتاج إذن ' + what + ' عشان أقدر أستخدمه.\n\nإزاي تفعّله:\n' + steps + '\n\nالشات شغال عادي من غير ' + what + '، ' + alt;
+}
+
 function micNotice(text) {
   history.push({ role: 'assistant', content: text, error: true });
   try { saveHistory(); renderAll(); } catch (_) {}
@@ -1317,7 +1336,7 @@ async function startRecording() {
   } catch (e) {
     const name = (e && e.name) || '';
     if (name === 'NotAllowedError' || name === 'SecurityError') {
-      micNotice('محتاج إذن الميكروفون: من إعدادات المتصفح اسمح للميكروفون للموقع ده وارفع الصفحة تاني، أو ارفع ملف صوت من 📎.');
+      micNotice(permissionHelp('mic'));
     } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
       micNotice('مفيش ميكروفون متاح على الجهاز ده. ارفع ملف صوت من 📎.');
     } else {
