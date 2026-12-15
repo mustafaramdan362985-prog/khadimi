@@ -517,6 +517,8 @@ async function loadProjects() {
       const b = document.createElement('div');
       b.className = 'proj-body';
       b.textContent = (p.body || '').slice(0, 120);
+      const acts = document.createElement('div');
+      acts.className = 'proj-acts';
       const del = document.createElement('button');
       del.className = 'ghost';
       del.textContent = 'احذف';
@@ -525,10 +527,118 @@ async function loadProjects() {
         await fetch(API + '/u/projects', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ action: 'delete', id: p.id }) });
         loadProjects();
       };
-      row.appendChild(t); row.appendChild(b); row.appendChild(del);
+      const filesBtn = document.createElement('button');
+      filesBtn.className = 'ghost';
+      filesBtn.textContent = 'الملفات';
+      const fbox = document.createElement('div');
+      fbox.className = 'proj-files hidden';
+      filesBtn.onclick = () => {
+        const open = fbox.classList.contains('hidden');
+        fbox.classList.toggle('hidden', !open);
+        if (open) renderProjectFiles(p, fbox);
+      };
+      acts.appendChild(filesBtn); acts.appendChild(del);
+      row.appendChild(t); row.appendChild(b); row.appendChild(acts); row.appendChild(fbox);
       box.appendChild(row);
     });
   } catch (e) { if (st) st.textContent = 'مش قادر أجيب المشاريع'; }
+}
+
+function fmtSize(n) {
+  const v = Number(n) || 0;
+  if (v < 1024) return v + ' بايت';
+  if (v < 1024 * 1024) return (v / 1024).toFixed(0) + ' ك.ب';
+  return (v / 1024 / 1024).toFixed(1) + ' م.ب';
+}
+
+async function renderProjectFiles(p, fbox) {
+  fbox.innerHTML = '';
+  const list = document.createElement('div');
+  list.className = 'pf-list';
+  list.textContent = 'بيجيب الملفات…';
+  const up = document.createElement('label');
+  up.className = 'pf-up';
+  up.textContent = '＋ ضيف ملف';
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.multiple = true; inp.style.display = 'none';
+  up.appendChild(inp);
+  const hint = document.createElement('div');
+  hint.className = 'pf-hint';
+  fbox.appendChild(list); fbox.appendChild(up); fbox.appendChild(hint);
+
+  const refresh = async () => {
+    try {
+      const r = await fetch(API + '/u/projects/files?project_id=' + encodeURIComponent(p.id), { headers: authHeaders() });
+      const d = await r.json();
+      const files = d.files || [];
+      list.innerHTML = '';
+      if (!files.length) { list.textContent = 'مفيش ملفات في المشروع ده.'; return; }
+      files.forEach((f) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'pf-row';
+        const nm = document.createElement('span');
+        nm.className = 'pf-name';
+        nm.textContent = f.name;
+        const sz = document.createElement('span');
+        sz.className = 'pf-size';
+        sz.textContent = fmtSize(f.size);
+        const open = document.createElement('button');
+        open.className = 'ghost';
+        open.textContent = 'افتح';
+        open.onclick = async () => {
+          try {
+            const rr = await fetch(API + '/u/projects/file?id=' + encodeURIComponent(f.id), { headers: authHeaders() });
+            if (!rr.ok) { hint.textContent = 'مش قادر أفتح الملف'; return; }
+            const blob = await rr.blob();
+            const u = URL.createObjectURL(blob);
+            window.open(u, '_blank');
+            setTimeout(() => URL.revokeObjectURL(u), 60000);
+          } catch (e) { hint.textContent = 'مش قادر أفتح الملف'; }
+        };
+        const rm = document.createElement('button');
+        rm.className = 'ghost';
+        rm.textContent = 'احذف';
+        rm.onclick = async () => {
+          if (!confirm('تحذف "' + f.name + '"؟')) return;
+          await fetch(API + '/u/projects/files', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ action: 'delete', id: f.id }) });
+          refresh();
+        };
+        rowEl.appendChild(nm); rowEl.appendChild(sz); rowEl.appendChild(open); rowEl.appendChild(rm);
+        list.appendChild(rowEl);
+      });
+    } catch (e) { list.textContent = 'مش قادر أجيب الملفات'; }
+  };
+
+  inp.onchange = async () => {
+    const files = Array.from(inp.files || []);
+    if (!files.length) return;
+    for (const f of files) {
+      if (f.size > 2000000) { hint.textContent = '"' + f.name + '" كبير. الحد 2 ميجا.'; continue; }
+      hint.textContent = 'بيرفع "' + f.name + '"…';
+      const data = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result || '').split(',')[1] || '');
+        fr.onerror = rej;
+        fr.readAsDataURL(f);
+      });
+      try {
+        const r = await fetch(API + '/u/projects/files', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ project_id: p.id, name: f.name, mime: f.type || 'application/octet-stream', data }) });
+        const d = await r.json();
+        if (d.error) hint.textContent = d.error;
+      } catch (e) { hint.textContent = 'الرفع فشل'; }
+    }
+    hint.textContent = 'اترفع';
+    inp.value = '';
+    refresh();
+  };
+
+  refresh();
+}
+
+function isTextFile(name, mime) {
+  const m = String(mime || '');
+  const n = String(name || '').toLowerCase();
+  return m.startsWith('text/') || /json|xml|csv|javascript|typescript|markdown/.test(m) || /\.(txt|md|csv|json|js|ts|html|css|py|sql|yml|yaml|log)$/.test(n);
 }
 
 if ($('#proj-save')) {
@@ -1057,6 +1167,37 @@ async function searchProjects(query, limit) {
   return top.map((c) => '[ملف: ' + c.title + '] ' + c.text).join('\n\n').slice(0, 6000);
 }
 
+async function projectFilesContext() {
+  if (!localStorage.getItem('khadimy_token')) return '';
+  const r = await fetch(API + '/u/projects', { headers: authHeaders() });
+  const d = await r.json();
+  const projects = (d.projects || []).slice(0, 6);
+  const out = [];
+  let budget = 12000;
+  for (const p of projects) {
+    try {
+      const rr = await fetch(API + '/u/projects/files?project_id=' + encodeURIComponent(p.id), { headers: authHeaders() });
+      const dd = await rr.json();
+      const files = (dd.files || []).slice(0, 5);
+      if (!files.length) continue;
+      out.push('## ' + p.title + ': ' + files.map((f) => f.name).join('، '));
+      for (const f of files) {
+        if (budget <= 0) break;
+        if (!isTextFile(f.name, f.mime)) continue;
+        try {
+          const br = await fetch(API + '/u/projects/file?id=' + encodeURIComponent(f.id), { headers: authHeaders() });
+          if (!br.ok) continue;
+          let txt = await br.text();
+          txt = txt.slice(0, Math.min(4000, budget));
+          budget -= txt.length;
+          out.push('### ' + f.name + '\n' + txt);
+        } catch (e) {}
+      }
+    } catch (e) {}
+  }
+  return out.join('\n\n');
+}
+
 const ragBtn = $('#rag');
 function applyRag(on) {
   localStorage.setItem('khadimy_rag', on ? '1' : '0');
@@ -1135,7 +1276,10 @@ async function send() {
     if (localStorage.getItem('khadimy_rag') === '1') {
       showTyping('بدور في ملفات مشاريعك…');
       const projCtx = await searchProjects(text, 3);
+    let fileCtx = '';
+    try { fileCtx = await projectFilesContext(); } catch (e) {}
       if (projCtx) linkContext += '\n\n# من ملفات المشاريع (استخدمها كمصدر أساسي)\n' + projCtx;
+      if (fileCtx) linkContext += '\n\n# ملفات مرفوعة على المشاريع\n' + fileCtx;
     }
     const urls = [...new Set((text.match(/https?:\/\/[^\s)»"'<>]+/g) || []))].slice(0, 2);
     for (const u of urls) {

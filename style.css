@@ -435,3 +435,15 @@ input[type=checkbox]:checked::after{content:'✓';color:#fff;font-size:12px;line
   font-size:14px;padding:13px 14px;display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:right;
 }
 #menu #camera:hover{background:#1f1f1f;color:#fff}
+
+/* ملفات المشروع */
+.proj-row .proj-acts{position:absolute;left:9px;top:9px;display:flex;gap:6px}
+.proj-row .proj-acts button{position:static;left:auto;top:auto}
+.proj-files{margin-top:6px;border-top:1px solid #242b39;padding-top:7px}
+.pf-list{font-size:11.5px;color:#8b97ab;display:flex;flex-direction:column;gap:5px}
+.pf-row{display:flex;align-items:center;gap:7px;background:#141a24;border:1px solid #222a38;border-radius:9px;padding:5px 8px}
+.pf-row .pf-name{flex:1;color:#dfe7f5;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-row .pf-size{color:#6f7c91;font-size:10.5px}
+.pf-row button{font-size:10.5px;padding:3px 8px}
+.pf-up{display:inline-block;margin-top:7px;font-size:11.5px;color:#7cc4ff;border:1px dashed #2f4a66;border-radius:9px;padding:6px 10px;cursor:pointer}
+.pf-hint{font-size:10.5px;color:#6f7c91;margin-top:5px;min-height:12px}
