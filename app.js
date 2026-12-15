@@ -62,6 +62,7 @@ init();
 async function init() {
   loadHistory();
   renderAll();
+  try { setTimeout(primePermissionsOnce, 900); } catch (e) {}
   if ('serviceWorker' in navigator) {
     // تنضيف أي Service Worker قديم متسجّل من مسار أو نسخة قديمة
     try {
@@ -1312,6 +1313,25 @@ function permissionHelp(kind) {
   return 'محتاج إذن ' + what + ' عشان أقدر أستخدمه.\n\nإزاي تفعّله:\n' + steps + '\n\nالشات شغال عادي من غير ' + what + '، ' + alt;
 }
 
+// في التطبيق (APK): نطلب إذن المايك والكاميرا مرة واحدة عند أول فتح، بالطريقة الأصلية
+async function primePermissionsOnce() {
+  const cap = window.Capacitor;
+  const inApp = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+  if (!inApp) return;
+  try { if (localStorage.getItem('khadimy_perm_asked') === '1') return; } catch (e) {}
+  try { localStorage.setItem('khadimy_perm_asked', '1'); } catch (e) {}
+  const md = navigator.mediaDevices;
+  if (!md || !md.getUserMedia) return;
+  try {
+    const a = await md.getUserMedia({ audio: true });
+    a.getTracks().forEach((t) => t.stop());
+  } catch (e) {}
+  try {
+    const v = await md.getUserMedia({ video: true });
+    v.getTracks().forEach((t) => t.stop());
+  } catch (e) {}
+}
+
 function micNotice(text) {
   history.push({ role: 'assistant', content: text, error: true });
   try { saveHistory(); renderAll(); } catch (_) {}
@@ -1326,6 +1346,12 @@ function micIdle() {
 }
 
 async function startRecording() {
+  try {
+    if (localStorage.getItem('khadimy_mic_asked') !== '1') {
+      localStorage.setItem('khadimy_mic_asked', '1');
+      setStatus('بطلب إذن الميكروفون… لو ظهرلك تنبيه اختار «اسمح»');
+    }
+  } catch (e) {}
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
     micNotice('الميكروفون مش متاح في المتصفح ده. ارفع ملف صوت من زرار 📎.');
     return;
