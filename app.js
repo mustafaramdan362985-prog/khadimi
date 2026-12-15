@@ -646,7 +646,7 @@ async function renderProjectFiles(p, fbox) {
     const files = Array.from(inp.files || []);
     if (!files.length) return;
     const CHUNK = 700 * 1024;
-    const SLICE = CHUNK * 10;
+    const SLICE = CHUNK * 4;
     const MAX_FILE = 30 * 1024 * 1024;
     for (const f of files) {
       if (f.size > MAX_FILE) { hint.textContent = '"' + f.name + '" أكبر من 30 ميجا.'; continue; }
