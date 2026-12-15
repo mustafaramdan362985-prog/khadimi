@@ -560,7 +560,9 @@ async function renderProjectFiles(p, fbox) {
   up.className = 'pf-up';
   up.textContent = '＋ ضيف ملف';
   const inp = document.createElement('input');
-  inp.type = 'file'; inp.multiple = true; inp.style.display = 'none';
+  inp.type = 'file'; inp.multiple = true;
+  inp.setAttribute('aria-label', 'ضيف ملف للمشروع');
+  inp.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)';
   up.appendChild(inp);
   const hint = document.createElement('div');
   hint.className = 'pf-hint';
