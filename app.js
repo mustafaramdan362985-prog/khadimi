@@ -319,7 +319,7 @@ $('#sheet-close').addEventListener('click', () => $('#sheet').classList.add('hid
 async function toolRead(url) {
   try {
     const r = await fetch(API + '/read', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ url, code }),
     });
     const d = await r.json();
@@ -332,7 +332,7 @@ async function toolRead(url) {
 async function toolSearch(q) {
   try {
     const r = await fetch(API + '/search', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ q, code }),
     });
     const d = await r.json();
@@ -344,7 +344,7 @@ async function toolSearch(q) {
 async function toolRun(lang, code) {
   try {
     const r = await fetch(API + '/run', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ lang, code }),
     });
     const d = await r.json();
