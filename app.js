@@ -579,6 +579,40 @@ function readAsBase64(file) {
   });
 }
 
+// لو النداء محتاج تسجيل دخول: نعرض زرار «سجل دخول» بدل رسالة خطأ جافة
+function maybeSignIn(e) {
+  const m = String((e && e.message) || '');
+  if (!/تسجيل دخول|كود الوضع|مالك|401|403/.test(m)) return false;
+  const box = document.createElement('div');
+  box.className = 'approval';
+  const t = document.createElement('div');
+  t.className = 'ap-title';
+  t.textContent = 'الحاجة دي محتاجة تسجيل دخول';
+  const b = document.createElement('div');
+  b.className = 'ap-body';
+  b.textContent = 'سجّل دخولك وبعدها جرّب تاني. الشات والملفات والتسجيل شغالين عادي من غيرها.';
+  const act = document.createElement('div');
+  act.className = 'ap-actions';
+  const yes = document.createElement('button');
+  yes.className = 'ap-yes';
+  yes.textContent = 'سجل دخول';
+  yes.onclick = () => {
+    box.remove();
+    const mb = $('#btn-memory');
+    if (mb) mb.click();
+    setTimeout(() => { const em = $('#acc-email'); if (em) em.focus(); }, 350);
+  };
+  const no = document.createElement('button');
+  no.className = 'ap-no';
+  no.textContent = 'مش دلوقتي';
+  no.onclick = () => box.remove();
+  act.appendChild(yes); act.appendChild(no);
+  box.appendChild(t); box.appendChild(b); box.appendChild(act);
+  chat.appendChild(box);
+  chat.scrollTop = chat.scrollHeight;
+  return true;
+}
+
 async function analyzeFile(file, prompt) {
   const data = await readAsBase64(file);
   const r = await fetch(API + '/vision', {
@@ -1130,7 +1164,7 @@ async function send() {
       steps,
     });
   } catch (e) {
-    history.push({ role: 'assistant', content: '⚠️ ' + (e.message || 'حصل خطأ'), error: true });
+    if (!maybeSignIn(e)) history.push({ role: 'assistant', content: '⚠️ ' + (e.message || 'حصل خطأ'), error: true });
   } finally {
     hideTyping();
     busy = false; sendBtn.disabled = false;
@@ -1423,7 +1457,7 @@ async function finishRecording() {
     history.push({ role: 'assistant', content: out.reply, provider: out.provider, model: out.model, route: out.route, sources: out.sources || [], ts: Date.now(),
       steps: [{ label: 'تفريغ صوتي', detail: ext + ' · ' + kb + ' كيلو' }] });
   } catch (e) {
-    history.push({ role: 'assistant', content: '⚠️ ' + (e.message || 'مش قادر أسمع التسجيل'), error: true });
+    if (!maybeSignIn(e)) history.push({ role: 'assistant', content: '⚠️ ' + (e.message || 'مش قادر أسمع التسجيل'), error: true });
   } finally {
     hideTyping(); busy = false; sendBtn.disabled = false;
     try { saveHistory(); renderAll(); } catch (_) {}
