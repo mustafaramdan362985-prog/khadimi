@@ -283,6 +283,23 @@ $('#btn-memory').addEventListener('click', () => { loadProjects();
   $('#sheet').classList.remove('hidden');
 });
 
+if ($('#acc-magic-go')) $('#acc-magic-go').addEventListener('click', async () => {
+  const raw = String($('#acc-magic').value || '').trim();
+  const st = $('#acc-status');
+  const m = raw.match(/[?&]t=([A-Za-z0-9_-]{10,})/) || raw.match(/^([A-Za-z0-9_-]{20,})$/);
+  if (!m) { st.textContent = 'الصق لينك الدخول كامل أو الكود اللي جواه.'; return; }
+  st.textContent = 'بدخل…';
+  try {
+    const r = await fetch(API + '/u/magic?json=1&t=' + encodeURIComponent(m[1]));
+    const d = await r.json();
+    if (!r.ok || !d.token) { st.textContent = d.error || 'اللينك مش شغال أو اتستخدم قبل كده.'; return; }
+    localStorage.setItem(LS_TOKEN, d.token);
+    $('#acc-magic').value = '';
+    await refreshAccount();
+    st.textContent = 'تم الدخول ✓';
+  } catch (e) { st.textContent = 'مش قادر أدخل دلوقتي. جرب تاني.'; }
+});
+
 $('#code-save').addEventListener('click', async () => {
   const v = $('#code-input').value.trim();
   const st = $('#code-status');
