@@ -75,6 +75,7 @@ async function init() {
   setTimeout(consumeMagicLogin, 0);
   loadHistory();
   renderAll();
+  setTimeout(startReminderLoop, 2500);
   try { setTimeout(primePermissionsOnce, 900); } catch (e) {}
   if ('serviceWorker' in navigator) {
     // تنضيف أي Service Worker قديم متسجّل من مسار أو نسخة قديمة
@@ -198,6 +199,11 @@ function systemPrompt(linkContext) {
    GH: issues owner/repo
    GH: runs owner/repo
    GH: repo owner/repo
+   ولو المستخدم طلب تذكير أو موعد أو حاجة في وقت معين، حط في آخر الرد بلوك بالشكل ده:
+   \`\`\`remind
+   {"text":"نص التذكير","at":"2026-12-16T09:00"}
+   \`\`\`
+   (at بالتوقيت المحلي للمستخدم بصيغة YYYY-MM-DDTHH:MM)
    وللعمليات اللي بتكتب (كوميت/برانش/PR/issue) حط بلوك JSON بالشكل ده:
    \`\`\`gh
    {"op":"issue","repo":"owner/repo","title":"العنوان","text":"التفاصيل"}
@@ -779,6 +785,9 @@ function parseActions(reply) {
   for (const b of reply.matchAll(/```gh\s*\n([\s\S]*?)```/gi)) {
     try { const o = JSON.parse(b[1].trim()); if (o && o.op && o.repo) acts.push({ kind: 'gh', arg: o }); } catch (e) {}
   }
+  for (const b of reply.matchAll(/```remind\s*\n([\s\S]*?)```/gi)) {
+    try { const o = JSON.parse(b[1].trim()); if (o && o.text && o.at) acts.push({ kind: 'remind', arg: o }); } catch (e) {}
+  }
   for (const b of reply.matchAll(/```run-(python|javascript|node|bash)\s*\n([\s\S]*?)```/gi)) {
     acts.push({ kind: 'run', arg: { lang: b[1].toLowerCase(), code: b[2] } });
   }
@@ -788,6 +797,7 @@ function parseActions(reply) {
 function stripActions(reply) {
   return reply
     .replace(/^\s*(SEARCH|READ|IMG):.*$/gim, '')
+    .replace(/```remind[\s\S]*?```/gi, '')
     .replace(/```run-(python|javascript|node|bash)[\s\S]*?```/gi, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -1173,6 +1183,17 @@ async function send() {
           const img = toolImg(a.arg);
           steps.push({ label: 'توليد صورة', detail: a.arg, img: img.url });
           results.push(img.text);
+        } else if (a.kind === 'remind') {
+          showTyping('بسجّل التذكير…');
+          try {
+            const when = new Date(a.arg.at);
+            const out2 = await addReminder(String(a.arg.text).slice(0, 400), when.toISOString());
+            steps.push({ label: 'تذكير محفوظ', detail: a.arg.text + ' — ' + remFmt(out2.due_at) });
+            results.push('التذكير اتسجل: ' + a.arg.text + ' في ' + remFmt(out2.due_at) + '. قول للمستخدم إنه اتسجل.');
+          } catch (e) {
+            steps.push({ label: 'تذكير فشل', detail: e.message || '' });
+            results.push('التذكير مكنش ناجح: ' + (e.message || '') + '. قول للمستخدم يجربه من زرار التذكيرات.');
+          }
         }
       }
 
@@ -1236,6 +1257,7 @@ async function refreshAccount() {
     $('#acc-profile').value = (d.memory && d.memory.profile) || '';
     $('#acc-rules').value = (d.memory && d.memory.rules) || '';
     $('#acc-status').textContent = 'مسجل دخول. ذاكرتك بتتقرا مع كل رسالة وبتتزامن على السيرفر.';
+    startReminderLoop();
     accShow(true);
     if (!history.length) await loadServerHistory();
   } catch (e) {
@@ -1500,6 +1522,118 @@ $('#mic').addEventListener('click', () => {
   else if (!busy) startRecording();
 });
 
+
+/* ---------- التذكيرات والمهام المجدولة ---------- */
+function remFmt(iso) {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  } catch (e) { return iso; }
+}
+
+async function remApi(body) {
+  const r = await fetch(API + '/u/reminders', {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || 'مش قادر أوصل للتذكيرات');
+  return d;
+}
+
+async function renderReminders() {
+  const list = $('#rem-list');
+  if (!list) return;
+  if (!localStorage.getItem(LS_TOKEN)) { list.innerHTML = '<p class="muted">سجل دخول الأول عشان التذكيرات تتخزن وترجعلك.</p>'; return; }
+  try {
+    const d = await remApi(null);
+    const items = d.reminders || [];
+    if (!items.length) { list.innerHTML = '<p class="muted">مفيش تذكيرات لسه.</p>'; return; }
+    list.innerHTML = '';
+    items.forEach((it) => {
+      const row = document.createElement('div');
+      row.className = 'model-row';
+      const nm = document.createElement('span');
+      nm.className = 'mname';
+      nm.textContent = it.text;
+      const sm = document.createElement('small');
+      sm.textContent = remFmt(it.due_at);
+      nm.appendChild(sm);
+      const del = document.createElement('button');
+      del.className = 'ghost';
+      del.textContent = 'تم ✓';
+      del.onclick = async () => { try { await remApi({ action: 'done', id: it.id }); renderReminders(); } catch (e) {} };
+      row.appendChild(nm); row.appendChild(del);
+      list.appendChild(row);
+    });
+  } catch (e) {
+    list.innerHTML = '<p class="muted">' + (e.message || 'خطأ') + '</p>';
+  }
+}
+
+async function addReminder(text, isoWhen) {
+  const d = await remApi({ text, due_at: isoWhen });
+  return d;
+}
+
+let remTimer = null;
+async function checkDueReminders() {
+  if (!localStorage.getItem(LS_TOKEN)) return;
+  try {
+    const r = await fetch(API + '/u/reminders?due=1', { headers: { ...authHeaders() } });
+    if (!r.ok) return;
+    const j = await r.json();
+    const due = j.due || [];
+    for (const it of due) {
+      history.push({ role: 'assistant', content: '⏰ تذكير: ' + it.text + '\n(' + remFmt(it.due_at) + ')', ts: Date.now() });
+      try {
+        if (window.Notification && Notification.permission === 'granted') {
+          new Notification('خادمي — تذكير', { body: it.text });
+        }
+      } catch (e) {}
+      await fetch(API + '/u/reminders', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ action: 'done', id: it.id }) });
+    }
+    if (due.length) { saveHistory(); renderAll(); }
+  } catch (e) {}
+}
+
+function startReminderLoop() {
+  checkDueReminders();
+  if (remTimer) clearInterval(remTimer);
+  remTimer = setInterval(checkDueReminders, 60000);
+  try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+}
+
+if ($('#btn-reminders')) $('#btn-reminders').addEventListener('click', () => {
+  if (menuSheet) menuSheet.classList.add('hidden');
+  $('#rem-sheet').classList.remove('hidden');
+  const w = $('#rem-when');
+  if (w && !w.value) {
+    const d = new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000);
+    w.value = d.toISOString().slice(0, 16);
+  }
+  renderReminders();
+});
+if ($('#rem-close')) $('#rem-close').addEventListener('click', () => $('#rem-sheet').classList.add('hidden'));
+if ($('#rem-sheet')) $('#rem-sheet').addEventListener('click', (e) => { if (e.target === $('#rem-sheet')) $('#rem-sheet').classList.add('hidden'); });
+if ($('#rem-add')) $('#rem-add').addEventListener('click', async () => {
+  const text = String($('#rem-text').value || '').trim();
+  const when = String($('#rem-when').value || '').trim();
+  const st = $('#rem-status');
+  if (!text) { st.textContent = 'اكتب التذكير الأول.'; return; }
+  if (!when) { st.textContent = 'اختار الوقت.'; return; }
+  const iso = new Date(when).toISOString();
+  if (Date.parse(iso) < Date.now() - 60000) { st.textContent = 'الوقت ده عدّى. اختار وقت جاي.'; return; }
+  try {
+    await addReminder(text, iso);
+    $('#rem-text').value = '';
+    st.textContent = 'اتضاف ✓ هفكرك في ' + remFmt(iso);
+    renderReminders();
+  } catch (e) { st.textContent = e.message || 'مش قادر أضيف دلوقتي.'; }
+});
+
+/* ---------- التذكيرات والمهام المجدولة ---------- */
 /* ---------- الرسم ---------- */
 function startIdx() {
   return Math.max(0, history.length - PAGE - extra);
