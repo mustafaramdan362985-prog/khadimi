@@ -203,11 +203,16 @@ function systemPrompt(linkContext) {
    GH: issues owner/repo
    GH: runs owner/repo
    GH: repo owner/repo
-   ولو المستخدم طلب تذكير أو موعد أو حاجة في وقت معين، حط في آخر الرد بلوك بالشكل ده:
+   ولو المستخدم طلب تذكير أو موعد، حط في آخر الرد بلوك بالشكل ده:
+   لو بعد مدة نسبية (بعد 10 دقايق / نص ساعة / بعد ساعتين) استخدم in_minutes:
+   \`\`\`remind
+   {"text":"نص التذكير","in_minutes":10}
+   \`\`\`
+   ولو وقت محدد بالساعة (الساعة 5 / بكرة الصبح 9) استخدم at:
    \`\`\`remind
    {"text":"نص التذكير","at":"2026-12-16T09:00"}
    \`\`\`
-   (at بالتوقيت المحلي للمستخدم بصيغة YYYY-MM-DDTHH:MM)
+   (at بالتوقيت المحلي للمستخدم بصيغة YYYY-MM-DDTHH:MM، ومتحسبش in_minutes بنفسك)
    وللعمليات اللي بتكتب (كوميت/برانش/PR/issue) حط بلوك JSON بالشكل ده:
    \`\`\`gh
    {"op":"issue","repo":"owner/repo","title":"العنوان","text":"التفاصيل"}
@@ -792,7 +797,7 @@ function parseActions(reply) {
     try { const o = JSON.parse(b[1].trim()); if (o && o.op && o.repo) acts.push({ kind: 'gh', arg: o }); } catch (e) {}
   }
   for (const b of reply.matchAll(/```remind\s*\n([\s\S]*?)```/gi)) {
-    try { const o = JSON.parse(b[1].trim()); if (o && o.text && o.at) acts.push({ kind: 'remind', arg: o }); } catch (e) {}
+    try { const o = JSON.parse(b[1].trim()); if (o && o.text && (o.at || o.in_minutes || o.in_hours)) acts.push({ kind: 'remind', arg: o }); } catch (e) {}
   }
   for (const b of reply.matchAll(/```run-(python|javascript|node|bash)\s*\n([\s\S]*?)```/gi)) {
     acts.push({ kind: 'run', arg: { lang: b[1].toLowerCase(), code: b[2] } });
@@ -1192,7 +1197,13 @@ async function send() {
         } else if (a.kind === 'remind') {
           showTyping('بسجّل التذكير…');
           try {
-            const when = new Date(a.arg.at);
+            let when;
+            if (a.arg.in_minutes || a.arg.in_hours) {
+              const mins = Number(a.arg.in_minutes || 0) + Number(a.arg.in_hours || 0) * 60;
+              when = new Date(Date.now() + Math.max(1, mins) * 60000);
+            } else {
+              when = new Date(a.arg.at);
+            }
             const out2 = await addReminder(String(a.arg.text).slice(0, 400), when.toISOString());
             steps.push({ label: 'تذكير محفوظ', detail: a.arg.text + ' — ' + remFmt(out2.due_at) });
             results.push('التذكير اتسجل: ' + a.arg.text + ' في ' + remFmt(out2.due_at) + '. قول للمستخدم إنه اتسجل.');
