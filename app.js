@@ -604,7 +604,7 @@ async function renderProjectFiles(p, fbox) {
         nm.textContent = f.name;
         const sz = document.createElement('span');
         sz.className = 'pf-size';
-        sz.textContent = fmtSize(f.size);
+        sz.textContent = fmtSize(f.size) + (Number(f.truncated) ? ' · تحليل جزئي' : '');
         const open = document.createElement('button');
         open.className = 'ghost';
         open.textContent = 'افتح';
@@ -645,25 +645,41 @@ async function renderProjectFiles(p, fbox) {
   inp.onchange = async () => {
     const files = Array.from(inp.files || []);
     if (!files.length) return;
+    const CHUNK = 700 * 1024;
+    const SLICE = CHUNK * 10;
+    const MAX_FILE = 30 * 1024 * 1024;
     for (const f of files) {
-      if (f.size > 2000000) { hint.textContent = '"' + f.name + '" كبير. الحد 2 ميجا.'; continue; }
-      hint.textContent = 'بيرفع "' + f.name + '"…';
-      const data = await new Promise((res, rej) => {
-        const fr = new FileReader();
-        fr.onload = () => res(String(fr.result || '').split(',')[1] || '');
-        fr.onerror = rej;
-        fr.readAsDataURL(f);
-      });
+      if (f.size > MAX_FILE) { hint.textContent = '"' + f.name + '" أكبر من 30 ميجا.'; continue; }
+      hint.textContent = 'بيبدأ رفع "' + f.name + '"…';
+      let init = null;
       try {
-        const ctl = new AbortController();
-        const tm = setTimeout(() => ctl.abort(), 60000);
-        const r = await fetch(API + '/u/projects/files', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ project_id: p.id, name: f.name, mime: f.type || 'application/octet-stream', data }), signal: ctl.signal });
-        clearTimeout(tm);
+        const r = await fetch(API + '/u/projects/files/init', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ project_id: p.id, name: f.name, mime: f.type || 'application/octet-stream', size: f.size }) });
+        init = await r.json();
+      } catch (e) { hint.textContent = 'الرفع فشل، جرب تاني'; continue; }
+      if (!init || init.error) { hint.textContent = (init && init.error) || 'الرفع فشل، جرب تاني'; continue; }
+      const total = Math.max(1, Math.ceil(f.size / SLICE));
+      let ok = true;
+      for (let i = 0; i < total; i++) {
+        const st = i * SLICE;
+        const blob = f.slice(st, Math.min(st + SLICE, f.size));
+        const idx = Math.floor(st / CHUNK);
+        hint.textContent = 'بيرفع "' + f.name + '" ' + Math.round((i / total) * 100) + '%';
+        try {
+          const r = await fetch(API + '/u/projects/files/chunk?id=' + encodeURIComponent(init.id) + '&idx=' + idx, { method: 'PUT', headers: { ...authHeaders() }, body: blob });
+          const d = await r.json();
+          if (d.error) { hint.textContent = d.error; ok = false; break; }
+        } catch (e) { hint.textContent = 'الرفع وقف، جرب تاني'; ok = false; break; }
+      }
+      if (!ok) continue;
+      hint.textContent = 'بيكمل "' + f.name + '"…';
+      try {
+        const r = await fetch(API + '/u/projects/files/finish', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ id: init.id }) });
         const d = await r.json();
-        if (d.error) { hint.textContent = d.error; continue; }
+        if (d.error) hint.textContent = d.error;
+        else if (d.truncated) hint.textContent = 'اترفع. الملف كبير، فالتحليل شغال على أول ' + Math.round((d.analyzed || 0) / 1000) + ' ألف حرف منه.';
+        else hint.textContent = 'اترفع';
       } catch (e) { hint.textContent = 'الرفع فشل، جرب تاني'; }
     }
-    hint.textContent = 'اترفع';
     inp.value = '';
     refresh();
   };
