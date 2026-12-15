@@ -320,7 +320,7 @@ async function toolRead(url) {
   try {
     const r = await fetch(API + '/read', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
+      body: JSON.stringify({ url, code }),
     });
     const d = await r.json();
     if (d.error) return `[فشل فتح ${url}] ${d.error}`;
@@ -333,7 +333,7 @@ async function toolSearch(q) {
   try {
     const r = await fetch(API + '/search', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q }),
+      body: JSON.stringify({ q, code }),
     });
     const d = await r.json();
     if (!d.results || !d.results.length) return `[بحث: ${q}] مفيش نتايج.`;
@@ -582,7 +582,7 @@ async function analyzeFile(file, prompt) {
   const data = await readAsBase64(file);
   const r = await fetch(API + '/vision', {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ mime: file.type || 'application/octet-stream', data, prompt }),
+    body: JSON.stringify({ mime: file.type || 'application/octet-stream', data, prompt, code }),
   });
   const d = await r.json();
   if (!r.ok || !d.reply) throw new Error(d.error || 'مش قادر أقرا الملف');
@@ -695,7 +695,7 @@ async function toolGh(a) {
   }
   const r = await fetch(API + '/gh', {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, code }),
   });
   const d = await r.json();
   if (d.error) return 'جيت هاب (' + a.op + ') فشل: ' + d.error + '\n' + JSON.stringify(d.detail || {}).slice(0, 600);
@@ -1688,7 +1688,7 @@ function publishRow(html, fullText) {
     try {
       const r = await fetch(API + '/site', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug: slugInput.value, html }),
+        body: JSON.stringify({ slug: slugInput.value, html, code }),
       });
       const d = await r.json();
       if (!r.ok || !d.url) throw new Error(d.error || 'فشل النشر');
