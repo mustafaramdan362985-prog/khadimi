@@ -522,11 +522,11 @@ async function loadProjects() {
       const del = document.createElement('button');
       del.className = 'ghost';
       del.textContent = 'احذف';
-      del.onclick = async () => {
-        if (!confirm('تحذف مشروع "' + p.title + '"؟')) return;
+      del.onclick = () => confirmTap(del, 'احذف', async () => {
+        del.disabled = true;
         await fetch(API + '/u/projects', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ action: 'delete', id: p.id }) });
         loadProjects();
-      };
+      });
       const filesBtn = document.createElement('button');
       filesBtn.className = 'ghost';
       filesBtn.textContent = 'الملفات';
@@ -542,6 +542,27 @@ async function loadProjects() {
       box.appendChild(row);
     });
   } catch (e) { if (st) st.textContent = 'مش قادر أجيب المشاريع'; }
+}
+
+
+function confirmTap(btn, label, onYes) {
+  if (btn.dataset.armed === '1') {
+    btn.dataset.armed = '0';
+    btn.classList.remove('armed');
+    btn.textContent = label;
+    onYes();
+    return;
+  }
+  btn.dataset.armed = '1';
+  btn.textContent = 'متأكد؟';
+  btn.classList.add('armed');
+  setTimeout(() => {
+    if (btn.dataset.armed === '1') {
+      btn.dataset.armed = '0';
+      btn.classList.remove('armed');
+      btn.textContent = label;
+    }
+  }, 5000);
 }
 
 function fmtSize(n) {
@@ -606,11 +627,15 @@ async function renderProjectFiles(p, fbox) {
         const rm = document.createElement('button');
         rm.className = 'ghost';
         rm.textContent = 'احذف';
-        rm.onclick = async () => {
-          if (!confirm('تحذف "' + f.name + '"؟')) return;
-          await fetch(API + '/u/projects/files', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ action: 'delete', id: f.id }) });
+        rm.onclick = () => confirmTap(rm, 'احذف', async () => {
+          rm.disabled = true;
+          hint.textContent = 'بيحذف…';
+          try {
+            await fetch(API + '/u/projects/files', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ action: 'delete', id: f.id }) });
+          } catch (e) {}
+          hint.textContent = '';
           refresh();
-        };
+        });
         rowEl.appendChild(nm); rowEl.appendChild(sz); rowEl.appendChild(open); rowEl.appendChild(rm);
         list.appendChild(rowEl);
       });
