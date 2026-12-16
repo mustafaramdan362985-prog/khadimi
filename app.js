@@ -1286,10 +1286,11 @@ function notifyDone(title, body) {
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
       new Notification(title, { body: body, icon: 'icon-192.png', dir: 'rtl', lang: 'ar' });
-      return;
+      return true;
     }
   } catch (e) {}
   setStatus('✅ ' + title + ' — ' + body);
+  return false;
 }
 
 async function askNotifyPermission() {
@@ -1335,8 +1336,8 @@ async function runJob(job) {
     await jobPost({ action: 'update', id: job.id, status: 'done', result: out.reply, steps: 'خلصت', error: '' });
     jobResultCard({ id: job.id, title: job.title, result: out.reply });
     markSeenJob(job.id);
-    notifyDone('خلصت المهمة: ' + (job.title || 'مهمة'), String(out.reply).replace(/\s+/g, ' ').slice(0, 120));
-    setStatus('');
+    const shown = notifyDone('خلصت المهمة: ' + (job.title || 'مهمة'), String(out.reply).replace(/\s+/g, ' ').slice(0, 120));
+    if (shown) setStatus('');
   } catch (e) {
     setStatus('❌ ' + (e.message || 'المهمة وقفت'));
   } finally {
