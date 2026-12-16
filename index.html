@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=1797363377">
+<link rel="stylesheet" href="style.css?v=1797416939">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
 <script>
 /* قبل أي حاجة: امسح أي Service Worker قديم متسجّل من مسار تاني */
@@ -91,6 +91,7 @@ if ('serviceWorker' in navigator) {
     <label class="menu-item toggle"><input type="checkbox" id="menu-tts"> اسمع الردود تلقائيًا</label>
     <hr style="border:0;border-top:1px solid #242b39;margin:6px 0">
     <button id="btn-reminders" class="menu-item">⏰ التذكيرات والمهام المجدولة</button>
+    <button id="btn-job" class="menu-item">⏳ مهمة طويلة في الخلفية</button>
     <button id="btn-models" class="menu-item">🤖 اختيار الموديل</button>
     <button id="btn-memory" class="menu-item">🧠 الإعدادات والذاكرة</button>
     <button id="btn-new" class="menu-item">＋ محادثة جديدة</button>
@@ -106,6 +107,18 @@ if ('serviceWorker' in navigator) {
     <div class="code-row"><input id="rem-when" type="datetime-local" style="flex:1"><button id="rem-add" class="ghost">أضف تذكير</button></div>
     <p class="muted" id="rem-status" style="font-size:11px;margin:0"></p>
     <div id="rem-list" class="model-list"></div>
+  </div>
+</div>
+
+<div id="job-sheet" class="sheet hidden">
+  <div class="sheet-card menu-card">
+    <div class="sheet-head"><b>⏳ مهمة طويلة</b><button id="job-close" class="ghost">✕</button></div>
+    <p class="muted" style="font-size:11px;margin:0 0 6px">اكتب المهمة، وهتشتغل في الخلفية وتقدر تقفل الشاشة وتكمل شغلك. لما تخلص هيوصلك إشعار.</p>
+    <div class="code-row"><input id="job-title" placeholder="اسم المهمة (اختياري)" style="flex:1"></div>
+    <textarea id="job-prompt" rows="3" placeholder="اكتب المهمة بالتفصيل…" dir="rtl" style="width:100%;margin:6px 0"></textarea>
+    <button id="job-start" class="ghost">ابدأ المهمة</button>
+    <p class="muted" id="job-status" style="font-size:11px;margin:6px 0 0"></p>
+    <div id="job-list" class="model-list"></div>
   </div>
 </div>
 
@@ -221,6 +234,6 @@ if ('serviceWorker' in navigator) {
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" defer></script>
-<script src="app.js?v=1797363377"></script>
+<script src="app.js?v=1797416939"></script>
 </body>
 </html>

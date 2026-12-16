@@ -1270,6 +1270,165 @@ if (ragBtn) {
 }
 
 
+/* ---------- المهام الطويلة في الخلفية ---------- */
+const LS_SEEN_JOBS = 'khadimy_seen_jobs';
+let jobRunning = false;
+
+function seenJobs() {
+  try { return JSON.parse(localStorage.getItem(LS_SEEN_JOBS) || '[]'); } catch (e) { return []; }
+}
+function markSeenJob(id) {
+  const list = seenJobs();
+  if (!list.includes(id)) { list.push(id); localStorage.setItem(LS_SEEN_JOBS, JSON.stringify(list.slice(-100))); }
+}
+
+function notifyDone(title, body) {
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body: body, icon: 'icon-192.png', dir: 'rtl', lang: 'ar' });
+      return;
+    }
+  } catch (e) {}
+  setStatus('✅ ' + title + ' — ' + body);
+}
+
+async function askNotifyPermission() {
+  try {
+    if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+  } catch (e) {}
+}
+
+async function jobPost(body) {
+  const r = await fetch(API + '/u/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(body) });
+  return await r.json();
+}
+async function jobGet(id) {
+  const r = await fetch(API + '/u/jobs' + (id ? '?id=' + encodeURIComponent(id) : ''), { headers: authHeaders() });
+  return await r.json();
+}
+
+function jobResultCard(job) {
+  const body = String(job.result || '').trim();
+  history.push({ role: 'assistant', content: '✅ خلصت المهمة: ' + (job.title || 'مهمة') + '\n\n' + body, provider: 'خادمي', model: 'مهمة خلفية', jobId: job.id, ts: Date.now() });
+  saveHistory();
+  renderAll();
+}
+
+async function runJob(job) {
+  if (jobRunning) return;
+  jobRunning = true;
+  setStatus('⏳ شغال على: ' + (job.title || 'مهمة') + '…');
+  try {
+    await jobPost({ action: 'update', id: job.id, status: 'running', steps: 'بدأت' });
+    let out = null;
+    let lastErr = '';
+    for (let attempt = 0; attempt < 2 && !out; attempt++) {
+      try {
+        out = await callChat([{ role: 'user', content: job.prompt + '\n\n(دي مهمة طويلة: رجّع إجابة كاملة ومنظمة بالعربي، بأقسام ونقاط وخلاصة في الآخر.)' }], '');
+      } catch (e) { lastErr = e.message || 'فشل'; }
+    }
+    if (!out) {
+      await jobPost({ action: 'update', id: job.id, status: 'error', error: lastErr, steps: 'فشلت' });
+      setStatus('❌ المهمة فشلت: ' + lastErr);
+      return;
+    }
+    await jobPost({ action: 'update', id: job.id, status: 'done', result: out.reply, steps: 'خلصت', error: '' });
+    jobResultCard({ id: job.id, title: job.title, result: out.reply });
+    markSeenJob(job.id);
+    notifyDone('خلصت المهمة: ' + (job.title || 'مهمة'), String(out.reply).replace(/\s+/g, ' ').slice(0, 120));
+    setStatus('');
+  } catch (e) {
+    setStatus('❌ ' + (e.message || 'المهمة وقفت'));
+  } finally {
+    jobRunning = false;
+    loadJobs();
+  }
+}
+
+async function loadJobs() {
+  const box = $('#job-list'), st = $('#job-status');
+  if (!box) return;
+  if (!localStorage.getItem('khadimy_token')) { box.innerHTML = ''; if (st) st.textContent = 'سجّل دخول عشان تشغل مهام.'; return; }
+  try {
+    const d = await jobGet();
+    const list = d.jobs || [];
+    box.innerHTML = '';
+    if (!list.length) { if (st) st.textContent = 'مفيش مهام لسه.'; return; }
+    if (st) st.textContent = list.length + ' مهمة';
+    list.forEach((j) => {
+      const row = document.createElement('div');
+      row.className = 'proj-row';
+      const t = document.createElement('div');
+      t.className = 'proj-title';
+      t.textContent = (j.status === 'done' ? '✅ ' : j.status === 'error' ? '❌ ' : '⏳ ') + (j.title || 'مهمة');
+      const b = document.createElement('div');
+      b.className = 'proj-body';
+      b.textContent = j.status === 'done' ? String(j.result || '').slice(0, 100) : (j.status === 'error' ? (j.error || 'فشلت') : 'شغالة…');
+      const acts = document.createElement('div');
+      acts.className = 'proj-acts';
+      if (j.status === 'done' && j.result) {
+        const show = document.createElement('button');
+        show.className = 'ghost';
+        show.textContent = 'اعرض';
+        show.onclick = () => { jobResultCard(j); markSeenJob(j.id); };
+        acts.appendChild(show);
+      }
+      const del = document.createElement('button');
+      del.className = 'ghost';
+      del.textContent = 'احذف';
+      del.onclick = () => confirmTap(del, 'احذف', async () => {
+        await jobPost({ action: 'delete', id: j.id });
+        loadJobs();
+      });
+      acts.appendChild(del);
+      row.appendChild(t); row.appendChild(b); row.appendChild(acts);
+      box.appendChild(row);
+    });
+  } catch (e) { if (st) st.textContent = 'مش قادر أجيب المهام'; }
+}
+
+async function resumeJobs() {
+  if (!localStorage.getItem('khadimy_token')) return;
+  try {
+    const d = await jobGet();
+    const list = d.jobs || [];
+    const done = list.filter((j) => j.status === 'done' && j.result && !seenJobs().includes(j.id));
+    if (done.length) {
+      const j = done[done.length - 1];
+      jobResultCard(j);
+      markSeenJob(j.id);
+      notifyDone('خلصت المهمة: ' + (j.title || 'مهمة'), String(j.result).replace(/\s+/g, ' ').slice(0, 120));
+    }
+    const stuck = list.find((j) => (j.status === 'queued' || j.status === 'running') && (Date.now() - Date.parse(j.updated_at || j.created_at || 0) > 120000));
+    if (stuck && !jobRunning) runJob(stuck);
+  } catch (e) {}
+}
+
+if ($('#btn-job')) {
+  $('#btn-job').addEventListener('click', () => {
+    $('#menu').classList.add('hidden');
+    $('#job-sheet').classList.remove('hidden');
+    loadJobs();
+  });
+  $('#job-close').addEventListener('click', () => $('#job-sheet').classList.add('hidden'));
+  $('#job-start').addEventListener('click', async () => {
+    const prompt = ($('#job-prompt').value || '').trim();
+    if (!prompt) { $('#job-status').textContent = 'اكتب المهمة الأول'; return; }
+    if (!localStorage.getItem('khadimy_token')) { $('#job-status').textContent = 'سجّل دخول الأول'; return; }
+    const title = ($('#job-title').value || '').trim() || prompt.slice(0, 40);
+    $('#job-status').textContent = 'بنبدأ…';
+    await askNotifyPermission();
+    const d = await jobPost({ title, prompt });
+    if (d.error) { $('#job-status').textContent = d.error; return; }
+    $('#job-prompt').value = ''; $('#job-title').value = '';
+    $('#job-sheet').classList.add('hidden');
+    history.push({ role: 'user', content: '⏳ مهمة طويلة: ' + title });
+    saveHistory(); renderAll();
+    runJob({ id: d.id, title, prompt });
+  });
+}
+setTimeout(resumeJobs, 1500);
+
 /* ---------- النطق (TTS) ---------- */
 let ttsVoice = null;
 function pickArabicVoice() {
